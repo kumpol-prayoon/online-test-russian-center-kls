@@ -51,6 +51,12 @@
   };
 
   document.addEventListener('DOMContentLoaded', function () {
+    // ห้ามแสดงหน้าเว็บนี้ใน iframe ของเว็บอื่น (กันหลอกให้กดปุ่ม) — ชั้นเสริมเท่านั้น
+    // GitHub Pages ตั้ง Header frame-ancestors ไม่ได้ (Prompt 11 SEC-16)
+    if (window.top !== window.self) {
+      RLP.ui.mount(RLP.ui.alert('error', 'กรุณาเปิดระบบสอบในแท็บของเบราว์เซอร์โดยตรง'));
+      return;
+    }
     document.getElementById('logoutBtn').addEventListener('click', app.logout);
     RLP.session.env(); // จำ ?env= ไว้ในแท็บ
     if (RLP.session.isLoggedIn()) {

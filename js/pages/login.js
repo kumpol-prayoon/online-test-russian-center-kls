@@ -69,7 +69,8 @@
       me && me.mustChangePassword ? UI.alert('info', 'เข้าสู่ระบบครั้งแรก หรือรหัสถูกรีเซ็ต กรุณาตั้งรหัสผ่านของตนเองก่อนใช้งาน') : null,
       msg,
       UI.field('รหัสผ่านปัจจุบัน (รหัสที่ได้รับจากครู)', oldPw),
-      UI.field('รหัสผ่านใหม่', newPw, 'อย่างน้อย ' + min + ' ตัว ไม่มีช่องว่าง ไม่ซ้ำกับรหัสผู้ใช้ — จำให้ได้ ห้ามบอกเพื่อน'),
+      UI.field('รหัสผ่านใหม่', newPw, 'อย่างน้อย ' + min + ' ตัว' + (isStaff ? '' : ' มีทั้งตัวอักษรและตัวเลข (ห้ามใช้วันเกิด)') +
+        ' ไม่มีช่องว่าง ไม่ซ้ำกับรหัสผู้ใช้ — จำให้ได้ ห้ามบอกเพื่อน'),
       UI.field('พิมพ์รหัสผ่านใหม่อีกครั้ง', newPw2),
       btn,
       me && !me.mustChangePassword ? h('p', { class: 'center' }, h('a', { href: '#home', text: 'ยกเลิก' })) : null);
@@ -83,6 +84,11 @@
       }
       if (newPw.value.length < min) {
         UI.showFieldErrors(form, { fields: { newPassword: 'รหัสผ่านต้องยาวอย่างน้อย ' + min + ' ตัว' } });
+        return;
+      }
+      // ตรวจเบื้องต้นเพื่อความสะดวก Server ตรวจจริงอีกครั้งเสมอ
+      if (!isStaff && (!/[0-9]/.test(newPw.value) || /^[0-9]+$/.test(newPw.value))) {
+        UI.showFieldErrors(form, { fields: { newPassword: 'รหัสผ่านต้องมีทั้งตัวเลขและตัวอักษร (ห้ามเป็นตัวเลขล้วน เช่น วันเกิด)' } });
         return;
       }
       UI.busy(btn, RLP.api.call('auth.changePassword', { oldPassword: oldPw.value, newPassword: newPw.value })

@@ -1,0 +1,10 @@
+# Repo นี้เป็นสาธารณะ: ห้าม commit ไฟล์รายชื่อนักเรียน คะแนน หรือค่าลับ (Prompt 11 SEC-17)
+*.csv
+*.xlsx
+*.xls
+.env
+.clasprc.json
+.DS_Store
+node_modules/
+# ยกเว้นไฟล์แม่แบบที่ใช้ชื่อตัวอย่างเท่านั้น
+!templates/*.csv
