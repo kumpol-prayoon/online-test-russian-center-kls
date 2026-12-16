@@ -1,6 +1,8 @@
 /**
  * examBuilder.js — สร้าง/แก้ข้อสอบ (#exam/<examId> หรือ #exam/<examId>/v/<version> ดู Version ที่เผยแพร่แล้ว)
- * แท็บ: ข้อมูลทั่วไป | ข้อสอบ | ตั้งค่า | Blueprint และตรวจ | ดูแบบนักเรียน
+ * แท็บ: ข้อสอบ | ข้อมูลทั่วไป | ตั้งค่า | ตรวจก่อนเผยแพร่ | ดูแบบนักเรียน
+ * โหมดง่าย (ค่าเริ่มต้น) = เลือกข้อเองอย่างเดียว · โหมดขั้นสูง = กฎสุ่ม แบ่งตอน ชุด A-F
+ * คะแนนเต็มคิดจากผลรวมอัตโนมัติเป็นค่าเริ่มต้น (settings.scoring.autoFullScore — Server คำนวณเอง)
  *
  * - แก้ในหน่วยความจำ แล้วกด "บันทึก" ส่งทั้งฉบับไป exams.save (rev กันบันทึกทับงานของครูคนอื่น)
  * - งานที่ยังไม่บันทึกเก็บไว้ในหน่วยความจำของแท็บนี้ (ไม่เขียนลงเครื่อง) กลับมาหน้านี้แล้วกู้คืนได้
@@ -11,8 +13,8 @@
   'use strict';
   var UI = RLP.ui, h = UI.h, Q = RLP.qtypes;
 
-  var TABS = [{ key: 'general', label: 'ข้อมูลทั่วไป' }, { key: 'items', label: 'ข้อสอบ' }, { key: 'settings', label: 'ตั้งค่า' },
-    { key: 'check', label: 'Blueprint และตรวจ' }, { key: 'preview', label: 'ดูแบบนักเรียน' }];
+  var TABS = [{ key: 'items', label: 'ข้อสอบ' }, { key: 'general', label: 'ข้อมูลทั่วไป' }, { key: 'settings', label: 'ตั้งค่า' },
+    { key: 'check', label: 'ตรวจก่อนเผยแพร่' }, { key: 'preview', label: 'ดูแบบนักเรียน' }];
 
   var st = null; // สถานะของหน้าที่เปิดอยู่
 
@@ -31,7 +33,7 @@
     if (!examId) return RLP.router.go('exams');
     rememberDraft();
     UI.mount(UI.pageHeader('ข้อสอบ'), UI.loading());
-    load(examId, version, st && st.examId === examId ? st.tab : 'general');
+    load(examId, version, st && st.examId === examId ? st.tab : 'items');
   }
 
   /** เก็บงานที่ยังไม่บันทึกของหน้าก่อนหน้าไว้ในหน่วยความจำ */
@@ -50,7 +52,7 @@
       var snapshot = d.snapshot;
       var src = snapshot || e;
       st = {
-        examId: examId, data: d, tab: tab || 'general', version: d.version, viewVersion: version,
+        examId: examId, data: d, tab: tab || 'items', version: d.version, viewVersion: version,
         readOnly: !!d.readOnly, rev: e.rev, dirty: false, resetSettings: false, clear: [],
         meta: { title: src.title, description: src.description || '', instructions: src.instructions || '', examType: src.examType,
           fullScore: src.fullScore, durationMin: src.durationMin, attemptPolicy: src.attemptPolicy },
@@ -58,6 +60,9 @@
         items: d.items.map(function (it) { return clone(it); }),
         check: d.check || null, preview: null
       };
+      st.settings.scoring = st.settings.scoring || {};
+      if (st.settings.scoring.autoFullScore !== false) st.settings.scoring.autoFullScore = true;
+      st.advanced = advancedFor(examId, st);
       var saved = drafts()[examId];
       if (saved && !st.readOnly && !version) {
         delete drafts()[examId];
@@ -74,6 +79,21 @@
       UI.mount(UI.pageHeader('ข้อสอบ'), UI.errorBox(err), h('a', { class: 'btn', href: '#exams', text: '‹ กลับรายการข้อสอบ' }));
     });
   }
+
+  /** โหมดขั้นสูง: เปิดเอง หรือข้อสอบใช้กฎสุ่ม/หลายตอน/ชุด A-F อยู่แล้ว */
+  function advancedFor(examId, s) {
+    RLP.state.examAdvanced = RLP.state.examAdvanced || {};
+    if (RLP.state.examAdvanced[examId] !== undefined) return RLP.state.examAdvanced[examId];
+    return s.items.some(function (it) { return it.kind === 'POOL'; }) || (s.settings.sections || []).length > 1 ||
+      ((s.settings.randomize || {}).sets || []).length > 0;
+  }
+  function setAdvanced(on) {
+    RLP.state.examAdvanced = RLP.state.examAdvanced || {};
+    RLP.state.examAdvanced[st.examId] = on;
+    st.advanced = on;
+    draw();
+  }
+  function autoFull() { return (st.settings.scoring || {}).autoFullScore !== false; }
 
   function reload(tab) { st.dirty = false; return load(st.examId, st.viewVersion, tab || st.tab); }
 
@@ -99,10 +119,11 @@
     if (!barEl) return;
     UI.clear(barEl);
     var t = workingTotals();
-    var full = r2(st.meta.fullScore);
+    var full = autoFull() && !st.readOnly ? t.score : r2(st.meta.fullScore);
     var ok = t.score === full && full > 0;
     UI.append(barEl, [
-      h('span', null, 'คะแนนรวม ', h('strong', { class: ok ? '' : 'text-error', text: t.score + ' / ' + full }), ' · ', t.n + ' ข้อ'),
+      h('span', null, 'คะแนนรวม ', h('strong', { class: ok ? '' : 'text-error', text: t.score + ' / ' + full }), ' · ', t.n + ' ข้อ',
+        autoFull() && !st.readOnly ? h('span', { class: 'small muted', text: ' (คะแนนเต็มคิดจากผลรวมอัตโนมัติ)' }) : null),
       st.readOnly ? null : h('span', { class: 'muted small', text: st.dirty ? '● ยังไม่บันทึก' : 'บันทึกแล้ว' }),
       st.readOnly ? null : h('button', { class: 'btn btn-primary', type: 'button', text: 'บันทึก', disabled: !st.dirty,
         onclick: function (ev) { save(ev.currentTarget); } })
@@ -114,7 +135,7 @@
     var subj = d.subject ? d.subject.subjectCode + ' ' + d.subject.nameTH : '';
     var sub = [subj, RLP.exams.typeLabel(st.meta.examType), 'v' + st.version].join(' · ');
     var head = UI.pageHeader(st.meta.title || '(ไม่มีชื่อ)', sub, headerActions());
-    var badges = h('div', { class: 'filters' }, RLP.exams.statusBadge(e),
+    var badges = h('div', { class: 'ex-badges' }, RLP.exams.statusBadge(e),
       st.viewVersion ? UI.badge('กำลังดู Version ' + st.viewVersion + ' (อ่านอย่างเดียว)', 'info') : null,
       !st.viewVersion && st.readOnly && d.canEdit && !e.hasDraft && e.status === 'PUBLISHED' ?
         UI.badge('เผยแพร่แล้ว แก้ไม่ได้ — กด "แก้ไข (สร้าง Version ใหม่)"', 'gray') : null,
@@ -128,11 +149,31 @@
       h('p', null, h('a', { href: '#exams', text: '‹ รายการข้อสอบ' })),
       head, badges,
       flash ? UI.alert('info', flash) : null,
+      st.viewVersion ? null : stepBar(),
       UI.tabs(TABS, st.tab, function (k) { st.tab = k; draw(); }),
       body, barEl);
     updateBar();
     var fn = { general: tabGeneral, items: tabItems, settings: tabSettings, check: tabCheck, preview: tabPreview }[st.tab];
     fn(body);
+  }
+
+  /** แถบขั้นตอน ① เลือกข้อ → ② ตรวจคะแนน → ③ ดูตัวอย่าง → ④ เผยแพร่ */
+  function stepBar() {
+    var e = st.data.exam;
+    var t = workingTotals();
+    var published = e.status === 'PUBLISHED' && !e.hasDraft;
+    var full = autoFull() ? t.score : r2(st.meta.fullScore);
+    var hasErr = st.check && st.check.errors && st.check.errors.length;
+    var steps = [
+      ['เลือกข้อ', t.n > 0, function () { st.tab = 'items'; draw(); }],
+      ['ตรวจคะแนน', t.n > 0 && t.score === full && !hasErr && !st.dirty, function () { st.tab = 'check'; draw(); }],
+      ['ดูตัวอย่าง', !!st.previewed || published, function () { st.tab = 'preview'; draw(); }],
+      ['เผยแพร่', published, function () { if (!published && st.data.canEdit) openPublish(); }]
+    ];
+    return h('ol', { class: 'ex-steps' }, steps.map(function (s, i) {
+      return h('li', { class: s[1] ? 'done' : '' }, h('button', { type: 'button', class: 'btn btn-small btn-ghost', onclick: s[2],
+        text: (s[1] ? '✓ ' : (i + 1) + '. ') + s[0] }));
+    }));
   }
 
   function headerActions() {
@@ -230,8 +271,11 @@
         UI.field('ชื่อข้อสอบ', input('title', { type: 'text', maxlength: 150, required: true })),
         h('div', { class: 'grid-2' },
           UI.field('ประเภทการสอบ', type, st.resetSettings ? 'จะคืนค่าตั้งต้นของประเภทนี้เมื่อบันทึก' : null),
-          UI.field('คะแนนเต็ม', input('fullScore', { type: 'number', min: 0.25, max: 1000, step: 0.25, inputmode: 'decimal' }),
-            'ต้องเท่ากับคะแนนรวมของทุกข้อจึงจะเผยแพร่ได้'),
+          autoFull() ? h('div', { class: 'field' }, h('label', { text: 'คะแนนเต็ม' }),
+            h('div', { class: 'big', text: String(workingTotals().score) }), autoBox()) :
+            UI.field('คะแนนเต็ม', input('fullScore', { type: 'number', min: 0.25, max: 1000, step: 0.25, inputmode: 'decimal' }),
+              'ต้องเท่ากับคะแนนรวมของทุกข้อจึงจะเผยแพร่ได้'),
+          autoFull() ? null : autoBox(),
           UI.field('เวลาสอบ (นาที)', input('durationMin', { type: 'number', min: 1, max: 300, inputmode: 'numeric' }))),
         h('div', { class: 'field' }, h('label', { class: 'check' }, graded, 'นับคะแนน (นำไปคิดเกรด)'),
           h('div', { class: 'hint', text: 'ไม่นับคะแนน: ใช้ข้อที่ตั้งเป็น "สอบทางการ" ไม่ได้ กฎสุ่มจะข้ามข้อเหล่านั้นให้อัตโนมัติ' })),
@@ -240,8 +284,18 @@
       h('div', { class: 'card' }, h('h2', { text: 'หัวกระดาษ' }),
         UI.field('บรรทัดเพิ่มเติม', input('line1', { type: 'text', maxlength: 150, placeholder: 'เช่น สอบย่อยครั้งที่ 1' }, hd)),
         h('div', { class: 'checks' }, chk(hd, 'showSchool', 'แสดงชื่อโรงเรียน'), chk(hd, 'showTeacher', 'แสดงชื่อครูผู้สอน'))),
-      sectionsCard()
+      st.advanced ? sectionsCard() : null
     ]);
+
+    function autoBox() {
+      var cb = h('input', { type: 'checkbox', checked: autoFull(), disabled: ro });
+      cb.addEventListener('change', function () {
+        st.settings.scoring.autoFullScore = cb.checked;
+        if (!cb.checked) st.meta.fullScore = workingTotals().score;
+        markDirty(); draw();
+      });
+      return h('label', { class: 'check' }, cb, 'คิดคะแนนเต็มจากผลรวมของทุกข้อ (แนะนำ)');
+    }
   }
 
   function sectionsCard() {
@@ -325,13 +379,18 @@
       }
     };
     drawList();
+    var adv = st.advanced;
     var actions = ro ? null : h('div', { class: 'actions' },
       h('button', { class: 'btn btn-primary', type: 'button', text: '+ เลือกข้อจากคลัง', onclick: function () { openPicker(drawList); } }),
-      h('button', { class: 'btn', type: 'button', text: '+ กฎสุ่ม', onclick: function () { openPool(null, drawList); } }),
-      h('button', { class: 'btn btn-ghost', type: 'button', text: 'แบ่งคะแนนเต็มเท่ากันทุกข้อ', onclick: function () { spreadScore(drawList); } }));
+      adv ? h('button', { class: 'btn', type: 'button', text: '+ กฎสุ่ม', onclick: function () { openPool(null, drawList); } }) : null,
+      adv && !autoFull() ? h('button', { class: 'btn btn-ghost', type: 'button', text: 'แบ่งคะแนนเต็มเท่ากันทุกข้อ', onclick: function () { spreadScore(drawList); } }) : null,
+      h('button', { class: 'btn btn-ghost btn-small', type: 'button', text: adv ? 'ซ่อนตัวเลือกขั้นสูง' : 'ตัวเลือกขั้นสูง (กฎสุ่ม · แบ่งตอน · ชุด A/B/C)',
+        onclick: function () { setAdvanced(!adv); } }));
     UI.append(body, [
       h('div', { class: 'card' }, actions,
-        h('p', { class: 'hint', text: 'กฎสุ่ม = นักเรียนแต่ละคนได้ข้อต่างกันจากคลังที่ตรงเงื่อนไข ทุกข้อในกฎใช้คะแนนเดียวกัน จึงได้คะแนนเต็มเท่ากันทุกคน' }),
+        ro ? null : h('p', { class: 'hint', text: adv ?
+          'กฎสุ่ม = นักเรียนแต่ละคนได้ข้อต่างกันจากคลังที่ตรงเงื่อนไข ไม่ต้องเลือกข้อเหล่านั้นซ้ำด้วย "เลือกข้อจากคลัง"' :
+          'กด "+ เลือกข้อจากคลัง" ติ๊กข้อที่ต้องการ แล้วกดบันทึก — ลำดับข้อและตัวเลือกจะสลับให้นักเรียนแต่ละคนอัตโนมัติ' }),
         list)]);
   }
 
@@ -478,12 +537,12 @@
     var section = function () { return secSel ? Number(secSel.value) : 0; };
     UI.modal('เลือกข้อจากคลัง (เฉพาะข้อที่พร้อมใช้)', [bar, secSel ? UI.field('ใส่ในตอน', secSel) : null, h('div', { class: 'bulk-bar' }, info), listBox], [
       { text: 'ยกเลิก', kind: 'btn-ghost' },
-      { text: 'ใช้เป็นกฎสุ่ม…', onClick: function (close) {
+      st.advanced ? { text: 'ใช้เป็นกฎสุ่ม…', onClick: function (close) {
         var ids = Object.keys(selected);
         if (ids.length < 2) { UI.toast('เลือกอย่างน้อย 2 ข้อเพื่อสุ่ม', 'error'); return; }
         close();
         openPool({ kind: 'POOL', pick: 1, score: defaultScore(null), section: section(), filter: {}, questionIds: ids, _new: true }, redraw);
-      } },
+      } } : null,
       { text: 'เพิ่มข้อที่เลือก', kind: 'btn-primary', onClick: function (close) {
         var ids = Object.keys(selected);
         if (!ids.length) { UI.toast('ยังไม่ได้เลือกข้อ', 'error'); return; }
@@ -610,7 +669,7 @@
 
   function tabSettings(body) {
     if (st.resetSettings) body.appendChild(UI.alert('warn', 'เลือกให้คืนค่าตั้งต้นของประเภทใหม่แล้ว ค่าที่แสดงจะเปลี่ยนหลังกดบันทึก'));
-    body.appendChild(RLP.examSettings.form(st.settings, { readOnly: st.readOnly || st.resetSettings, meta: st.meta, onChange: markDirty,
+    body.appendChild(RLP.examSettings.form(st.settings, { readOnly: st.readOnly || st.resetSettings, meta: st.meta, onChange: markDirty, advanced: st.advanced,
       onReset: function () {
         st.resetSettings = true; markDirty(); draw();
         UI.toast('จะคืนค่าตั้งต้นตามประเภทเมื่อกดบันทึก');
@@ -626,7 +685,7 @@
     }
     RLP.api.call('exams.check', { examId: st.examId }).then(function (c) {
       st.check = c;
-      UI.clear(box).appendChild(RLP.examSettings.checkView(c));
+      UI.clear(box).appendChild(RLP.examSettings.checkView(c, { onFix: st.readOnly ? null : applyFix }));
     }).catch(function (x) { UI.clear(box).appendChild(UI.errorBox(x)); });
   }
 
@@ -641,7 +700,7 @@
       if (st.viewVersion) p.version = st.viewVersion;
       if (choice.value) p.setLabel = choice.value;
       UI.clear(out).appendChild(UI.loading('กำลังสร้างฉบับตัวอย่าง…'));
-      var pr = RLP.api.call('exams.preview', p).then(function (d) { UI.clear(out).appendChild(paper(d)); })
+      var pr = RLP.api.call('exams.preview', p).then(function (d) { st.previewed = true; UI.clear(out).appendChild(paper(d)); })
         .catch(function (x) { UI.clear(out).appendChild(UI.errorBox(x)); });
       if (btn) UI.busy(btn, pr);
     };
@@ -693,7 +752,7 @@
   function savePayload() {
     var m = st.meta, s = st.settings;
     var p = { examId: st.examId, rev: st.rev, title: (m.title || '').trim(), examType: m.examType, attemptPolicy: m.attemptPolicy };
-    if (m.fullScore !== null && m.fullScore !== '') p.fullScore = Number(m.fullScore);
+    if (!autoFull() && m.fullScore !== null && m.fullScore !== '') p.fullScore = Number(m.fullScore);
     if (m.durationMin !== null && m.durationMin !== '') p.durationMin = Number(m.durationMin);
     if ((m.description || '').trim()) p.description = m.description; else p.clear = ['description'];
     if ((m.instructions || '').trim()) p.instructions = m.instructions; else (p.clear = p.clear || []).push('instructions');
@@ -727,8 +786,9 @@
     }
     var pr = RLP.api.call('exams.save', savePayload(), { idemKey: RLP.api.newIdemKey() }).then(function (r) {
       st.dirty = false;
+      st.check = r.check;
       var errs = r.check && r.check.errors ? r.check.errors.length : 0;
-      UI.toast(errs ? 'บันทึกแล้ว (ยังมี ' + errs + ' จุดที่ต้องแก้ก่อนเผยแพร่ ดูแท็บ Blueprint และตรวจ)' : 'บันทึกแล้ว');
+      UI.toast(errs ? 'บันทึกแล้ว (ยังมี ' + errs + ' จุดที่ต้องแก้ก่อนเผยแพร่ ดูแท็บ ตรวจก่อนเผยแพร่)' : 'บันทึกแล้ว');
       return reload();
     }).catch(function (x) {
       if (x.code === 'CONFLICT') {
@@ -752,7 +812,8 @@
     }).then(function (c) {
       var note = h('input', { type: 'text', maxlength: 300, placeholder: 'หมายเหตุ เช่น ใช้สอบ ม.4/1 (ไม่บังคับ)' });
       var e = st.data.exam;
-      var content = [RLP.examSettings.checkView(c)];
+      var content = [RLP.examSettings.checkView(c, { onFix: function (fx) { pm && pm.close(); applyFix(fx); } })];
+      var pm = null;
       if (!c.errors.length) {
         content.push(UI.alert('info', 'เมื่อเผยแพร่แล้ว Version ' + e.currentVersion + ' จะถูกล็อกถาวร แก้ภายหลังได้โดยสร้าง Version ใหม่ ' +
           '(รอบสอบที่ใช้ Version นี้ไม่เปลี่ยนตาม) — การมอบหมายให้กลุ่มเรียนทำในขั้นถัดไป'));
@@ -766,8 +827,19 @@
           reload();
         }).catch(function (x) { UI.modal('เผยแพร่ไม่ได้', UI.errorBox(x), [{ text: 'ปิด', kind: 'btn-primary' }]); });
       } });
-      UI.modal(c.errors.length ? 'ยังเผยแพร่ไม่ได้' : 'เผยแพร่ข้อสอบ', content, buttons);
+      pm = UI.modal(c.errors.length ? 'ยังเผยแพร่ไม่ได้' : 'เผยแพร่ข้อสอบ', content, buttons);
     }).catch(function (x) { if (x && x.code) UI.toast(x.message, 'error'); });
+  }
+
+  /** ปุ่มแก้จากผลตรวจ: ตั้งคะแนนเต็ม / ลบช่อง แล้วบันทึกทันที */
+  function applyFix(fx) {
+    if (fx.action === 'SET_FULL') {
+      st.meta.fullScore = fx.value;
+    } else if (fx.action === 'REMOVE_SLOT') {
+      if (fx.slot >= 1 && fx.slot <= st.items.length) st.items.splice(fx.slot - 1, 1);
+    } else return;
+    st.dirty = true;
+    save(null).then(function () { st.tab = 'check'; }).catch(function () {});
   }
 
   function discardDraft() {
