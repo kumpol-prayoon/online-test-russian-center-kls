@@ -186,6 +186,9 @@
     if (d.canEdit && e.hasDraft) {
       b.push(h('button', { class: 'btn btn-primary', type: 'button', text: 'เผยแพร่…', onclick: openPublish }));
     }
+    if (e.status === 'PUBLISHED' && e.publishedVersion && RLP.session.can('exam.assign', 'write')) {
+      b.push(h('a', { class: 'btn ' + (e.hasDraft ? '' : 'btn-primary'), href: '#assign/' + encodeURIComponent(st.examId), text: 'แจกข้อสอบ' }));
+    }
     if (d.canEdit && e.status === 'PUBLISHED' && !e.hasDraft) {
       b.push(h('button', { class: 'btn btn-primary', type: 'button', text: 'แก้ไข (สร้าง Version ใหม่)', onclick: function (ev) {
         UI.busy(ev.currentTarget, RLP.api.call('exams.newDraft', { examId: st.examId }, { idemKey: RLP.api.newIdemKey() }).then(function (r) {
