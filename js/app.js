@@ -12,6 +12,7 @@
     ['groups', 'กลุ่มเรียน', 'academic.manage', 'read'],
     ['objectives', 'ตัวชี้วัด', 'objective.manage', 'read'],
     ['qbank', 'คลังข้อสอบ', 'qbank.view', 'read'],
+    ['exams', 'ข้อสอบ', 'qbank.view', 'read'],
     ['admin-users', 'ผู้ใช้', 'user.manage', 'read'],
     ['admin-academic', 'ปีการศึกษา/วิชา', 'settings.manage', 'read'],
     ['admin-system', 'ระบบ', 'settings.manage', 'read'],

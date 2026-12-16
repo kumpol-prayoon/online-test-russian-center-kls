@@ -184,3 +184,31 @@ body.cyr-open .modal-wrap { bottom: 230px; }
   .qt-row input[type=text] { flex-basis: 70%; }
   .q-match-row { grid-template-columns: 1fr; gap: 4px; }
 }
+
+/* ---------- ข้อสอบ (Prompt 4) ---------- */
+.ex-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 12px; border-top: 1px solid var(--line); }
+.ex-bar > span:first-child { margin-right: auto; }
+.ex-more { width: auto; flex: 0 0 auto; }
+.tab { white-space: nowrap; }
+.ex-item { display: grid; grid-template-columns: 3.2em 1fr auto auto; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.ex-no { font-weight: 700; color: var(--muted); text-align: right; }
+.ex-scorebox { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.ex-score { width: 5.5em; text-align: right; }
+.ex-secsel { width: auto; min-width: 7em; }
+.ex-sec input { flex: 1 1 40%; }
+.ex-pick { display: flex; align-items: flex-start; gap: 10px; padding: 8px 4px; border-bottom: 1px solid var(--line); cursor: pointer; }
+.ex-pick input { margin-top: 3px; flex: 0 0 auto; }
+.ex-paper-head { text-align: center; border-bottom: 2px solid var(--text); padding-bottom: 8px; margin-bottom: 12px; }
+.ex-paper-sec { margin-top: 18px; border-bottom: 1px solid var(--line); padding-bottom: 4px; }
+.ex-paper-q { padding: 10px 0; border-bottom: 1px dashed var(--line); break-inside: avoid; page-break-inside: avoid; }
+.ex-paper-no { display: flex; justify-content: space-between; margin-bottom: 4px; }
+@media (max-width: 640px) {
+  .ex-item { grid-template-columns: 2.4em 1fr; }
+  .ex-item .ex-scorebox { grid-column: 2; flex-direction: row; justify-content: flex-start; }
+  .ex-item .row-actions { grid-column: 2; }
+  .ex-sec { flex-wrap: wrap; }
+}
+@media print {
+  .tabs, .ex-bar, .page-head .actions, .filters { display: none !important; }
+  .ex-paper { border: 0; }
+}

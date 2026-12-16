@@ -31,6 +31,7 @@
     if (S.can('academic.manage', 'read')) tiles.push(tile('#groups', 'กลุ่มเรียน', 'รายชื่อนักเรียน นำเข้า รีเซ็ตรหัสผ่าน'));
     if (S.can('objective.manage', 'read')) tiles.push(tile('#objectives', 'ตัวชี้วัด', 'ตัวชี้วัดของแต่ละวิชา'));
     if (S.can('qbank.view', 'read')) tiles.push(tile('#qbank', 'คลังข้อสอบ', 'เพิ่ม แก้ไข นำเข้า ส่งออกข้อสอบ'));
+    if (S.can('qbank.view', 'read')) tiles.push(tile('#exams', 'ข้อสอบ', 'สร้างชุดข้อสอบ กฎสุ่ม ตั้งค่า เผยแพร่'));
     if (S.can('user.manage', 'read')) tiles.push(tile('#admin-users', 'ผู้ใช้และบทบาท', 'บัญชีครู สิทธิ์ ปิด/เปิดบัญชี'));
     if (S.can('settings.manage', 'read')) {
       tiles.push(tile('#admin-academic', 'ปีการศึกษา / รายวิชา', 'ภาคเรียน รหัสวิชา ห้องเรียน'));
