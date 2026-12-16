@@ -133,3 +133,54 @@ pre { white-space: pre-wrap; word-break: break-word; max-width: 420px; }
   .slips { grid-template-columns: 1fr 1fr; gap: 6mm; }
   .slip { border-color: #000; }
 }
+
+/* ---------- คลังข้อสอบ (Prompt 3) ---------- */
+.grid-2 { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0 14px; }
+.qe-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 8px; }
+.qe-toolbar .field { flex: 1 1 240px; }
+.qe-objs { max-height: 240px; overflow-y: auto; border: 1px solid var(--line); border-radius: 8px; padding: 8px; }
+.qe-actions { position: sticky; bottom: 0; background: var(--bg); padding: 8px 0; z-index: 5; }
+.qt-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
+.qt-row { display: flex; align-items: center; gap: 8px; }
+.qt-row input[type=text] { flex: 1 1 auto; min-width: 0; }
+.qt-row .check { white-space: nowrap; }
+.qt-mark { display: inline-flex; align-items: center; justify-content: center; min-width: 34px; min-height: 44px; cursor: pointer; }
+.qt-mark input { width: 22px; height: 22px; min-height: 22px; }
+.qt-letter { min-width: 2.2em; font-weight: 600; color: var(--muted); }
+.qt-eq { color: var(--muted); }
+.qt-opts { margin-top: 10px; }
+.qt-normalize { margin-top: 10px; }
+.qt-normalize summary, details > summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
+.bulk-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
+.qb-stem { min-width: 220px; }
+.q-preview { border-left: 4px solid var(--primary); }
+.q-stem { white-space: pre-wrap; font-size: 1.1rem; line-height: 1.7; margin-bottom: 8px; }
+.q-note { margin-bottom: 8px; }
+.q-choices { display: flex; flex-direction: column; gap: 8px; }
+.q-choice { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px;
+  background: #fff; cursor: pointer; min-height: 48px; font-size: 1.05rem; }
+.q-choice input { width: 22px; height: 22px; min-height: 22px; flex: 0 0 auto; }
+.q-match { display: flex; flex-direction: column; gap: 8px; }
+.q-match-row { display: grid; grid-template-columns: minmax(100px, 1fr) 2fr; gap: 10px; align-items: center; font-size: 1.05rem; }
+.q-blank { display: inline-block; width: auto; min-height: 38px; margin: 2px 4px; padding: 4px 8px; font-size: 1.05rem; }
+.q-order { padding-left: 24px; display: flex; flex-direction: column; gap: 6px; }
+.q-order-item { padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: #fff; display: list-item; }
+.q-order-item > span:first-child { display: inline-block; min-width: 50%; font-size: 1.05rem; }
+/* แป้นพิมพ์รัสเซีย: ติดด้านล่างจอ */
+.cyr-panel { position: fixed; left: 0; right: 0; bottom: 0; z-index: 70; background: #eef0f5; border-top: 1px solid #c9ced8;
+  padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); box-shadow: 0 -4px 12px rgba(0,0,0,.08); }
+.cyr-panel > .small { text-align: center; margin-bottom: 4px; }
+.cyr-rows { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 4px; }
+.cyr-row { display: flex; justify-content: center; gap: 4px; }
+.cyr-key { flex: 1 1 0; max-width: 54px; min-height: 44px; border: 1px solid #c9ced8; border-radius: 6px; background: #fff;
+  font: inherit; font-size: 1.1rem; padding: 0; cursor: pointer; touch-action: manipulation; }
+.cyr-key:active { background: #dfe5f5; }
+.cyr-wide { max-width: 120px; font-size: .85rem; }
+.cyr-space { max-width: 220px; flex-grow: 3; font-size: .85rem; }
+body.cyr-open .app { padding-bottom: 240px; }
+body.cyr-open .modal-wrap { bottom: 230px; }
+@media (max-width: 640px) {
+  .qt-row { flex-wrap: wrap; }
+  .qt-row input[type=text] { flex-basis: 70%; }
+  .q-match-row { grid-template-columns: 1fr; gap: 4px; }
+}
