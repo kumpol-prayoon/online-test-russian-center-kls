@@ -448,7 +448,13 @@
       UI.clear(listBox).appendChild(UI.loading());
       RLP.api.call('qbank.list', p).then(function (d) {
         UI.clear(listBox);
-        if (!d.items.length) { listBox.appendChild(h('p', { class: 'muted', text: 'ไม่พบข้อที่พร้อมใช้ตรงกับตัวกรอง (ข้อที่เป็นร่างต้องตั้งเป็น "พร้อมใช้" ในคลังก่อน)' })); return; }
+        if (!d.items.length) {
+          var sj = st.data.subject || {};
+          listBox.appendChild(UI.alert('info', 'คลังของรายวิชา ' + (sj.subjectCode || '') + ' ' + (sj.nameTH || '') +
+            ' ไม่มีข้อที่พร้อมใช้' + (f.q || f.type || f.skill || f.difficulty || f.objectiveId ? 'ตรงกับตัวกรอง' : '') +
+            ' — ข้อสอบนี้เลือกได้เฉพาะข้อในคลังของรายวิชาเดียวกัน (ข้อที่เป็นร่างต้องตั้งเป็น "พร้อมใช้" ก่อน)'));
+          return;
+        }
         d.items.forEach(function (q) {
           var blocked = used[q.questionId] ? 'อยู่ในข้อสอบแล้ว' : (!graded && q.usage === 'FORMAL' ? 'ข้อทางการ ใช้ในแบบไม่นับคะแนนไม่ได้' : '');
           var cb = h('input', { type: 'checkbox', checked: !!selected[q.questionId], disabled: !!blocked, 'aria-label': 'เลือก ' + q.questionId });

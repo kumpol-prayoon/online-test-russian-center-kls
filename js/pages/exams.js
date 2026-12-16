@@ -139,8 +139,10 @@
   function openCreate(d) {
     var subjects = d.subjects.filter(function (s) { return s.canEdit; });
     var f = filters();
+    // วิชาตั้งต้น: วิชาที่กรองอยู่ → วิชาที่เปิดในคลังข้อสอบล่าสุด → วิชาแรก
+    var has = function (id) { return id && subjects.some(function (s) { return s.subjectId === id; }); };
     var subj = UI.select('subjectId', subjects.map(function (s) { return { value: s.subjectId, label: s.subjectCode + ' ' + s.nameTH }; }),
-      f.subjectId || subjects[0].subjectId);
+      has(f.subjectId) ? f.subjectId : has(RLP.state.qbankSubject) ? RLP.state.qbankSubject : subjects[0].subjectId);
     var type = UI.select('examType', TYPES.map(function (t) { return { value: t[0], label: t[1] + ' (' + LEVEL_LABEL[t[2]] + ')' }; }), 'POST');
     var title = h('input', { type: 'text', name: 'title', maxlength: 150, required: true, placeholder: 'เช่น แบบทดสอบหลังเรียน หน่วยที่ 1' });
     var tpl = UI.select('templateId', [{ value: '', label: 'ไม่ใช้แม่แบบ (ค่าตั้งตามประเภท)' }], '');
@@ -159,7 +161,7 @@
         tpl.appendChild(h('option', { value: x.templateId, text: x.name + ' · ' + label(TYPES, x.examType) + (x.subjectCode ? ' · ' + x.subjectCode : '') }));
       });
     }).catch(function () { /* ไม่มีแม่แบบก็สร้างได้ */ });
-    var form = h('form', { novalidate: true }, UI.field('รายวิชา', subj), UI.field('ประเภทการสอบ', type), note,
+    var form = h('form', { novalidate: true }, UI.field('รายวิชา', subj, 'ข้อสอบใช้ได้เฉพาะข้อในคลังของรายวิชานี้ เปลี่ยนวิชาภายหลังไม่ได้'), UI.field('ประเภทการสอบ', type), note,
       UI.field('ชื่อข้อสอบ', title), UI.field('แม่แบบ', tpl, 'แม่แบบจากรายวิชาอื่นจะคัดลอกเฉพาะค่าตั้งและกฎสุ่ม (ไม่คัดลอกข้อที่เลือกเอง)'));
     var err = h('div');
     UI.modal('สร้างข้อสอบ', [form, err], [
