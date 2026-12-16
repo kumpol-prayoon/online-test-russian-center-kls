@@ -72,6 +72,9 @@
       sel('status', STATUS.map(function (s) { return [s[0], s[1]]; }), 'ทุกสถานะ'),
       sel('examType', TYPES.map(function (t) { return [t[0], t[1]]; }), 'ทุกประเภท'));
 
+    // "ทุกสถานะ" ไม่แสดงชุดที่เก็บเข้าคลัง (เลือกสถานะ "เก็บเข้าคลัง" เพื่อดู)
+    var shown = f.status ? d.items : d.items.filter(function (e) { return e.status !== 'ARCHIVED'; });
+    var hidden = d.items.length - shown.length;
     var cols = [
       { label: 'ข้อสอบ', get: function (e) {
         return h('div', null, h('a', { href: '#exam/' + encodeURIComponent(e.examId), text: e.title }),
@@ -98,13 +101,22 @@
         canCreate ? h('button', { class: 'btn btn-primary', type: 'button', text: '+ สร้างข้อสอบ', onclick: function () { openCreate(d); } }) : null),
       flash ? UI.alert('ok', flash) : null,
       h('div', { class: 'card' }, bar),
-      h('div', { class: 'card' }, UI.table(cols, d.items,
-        canCreate ? 'ยังไม่มีข้อสอบ — กด "+ สร้างข้อสอบ"' : 'ยังไม่มีข้อสอบในรายวิชาที่คุณดูได้')),
+      h('div', { class: 'card' }, UI.table(cols, shown,
+        canCreate ? 'ยังไม่มีข้อสอบ — กด "+ สร้างข้อสอบ"' : 'ยังไม่มีข้อสอบในรายวิชาที่คุณดูได้'),
+        hidden ? h('p', { class: 'small muted' }, 'ซ่อนข้อสอบที่เก็บเข้าคลังไว้ ' + hidden + ' ชุด · ',
+          h('a', { href: '#exams', text: 'แสดง', onclick: function (ev) { ev.preventDefault(); f.status = 'ARCHIVED'; load(); } })) : null),
       d.subjects.length ? null : UI.alert('info', 'ครูเห็นเฉพาะรายวิชาที่ตนสอนในภาคเรียนปัจจุบัน'));
   }
 
   function rowActions(e) {
     var b = [h('a', { class: 'btn btn-small', href: '#exam/' + encodeURIComponent(e.examId), text: e.canEdit && e.status !== 'ARCHIVED' ? 'เปิด/แก้ไข' : 'เปิด' })];
+    // ปุ่มรหัสเข้าสอบ: พาไปหน้ารอบสอบที่กำลังสอบ/ใกล้เปิดที่สุด ซึ่งมีรหัสตัวใหญ่ให้ประกาศ
+    var ids = e.activeRoundIds || [];
+    if (ids.length && RLP.session.can('exam.assign', 'read')) {
+      b.push(h('a', { class: 'btn btn-small btn-key', href: '#round/' + encodeURIComponent(ids[0]),
+        title: 'ดู/สร้างรหัสเข้าสอบของรอบ' + (e.roundState === 'OPEN' ? 'ที่กำลังสอบ' : 'ที่ใกล้เปิดที่สุด'),
+        text: '🔑 รหัสเข้าสอบ' + (ids.length > 1 ? ' (' + ids.length + ' รอบ)' : '') }));
+    }
     if (e.status === 'PUBLISHED' && RLP.session.can('exam.assign', 'write')) {
       b.push(h('a', { class: 'btn btn-small btn-primary', href: '#assign/' + encodeURIComponent(e.examId), text: 'แจก' }));
     }
@@ -112,6 +124,13 @@
       b.push(h('button', { class: 'btn btn-small btn-ghost', type: 'button', text: 'สำเนา', onclick: function () { copyExam(e); } }));
       if (e.status === 'ARCHIVED') {
         b.push(h('button', { class: 'btn btn-small btn-ghost', type: 'button', text: 'นำกลับ', onclick: function () { setStatus(e, 'RESTORE'); } }));
+      } else if (e.canDelete) {
+        // ไม่เคยแจก → ลบได้ (ซ่อนถาวร ข้อมูลยังเก็บไว้ใน Sheet + ประวัติการแก้ไข)
+        b.push(h('button', { class: 'btn btn-small btn-ghost btn-danger', type: 'button', text: 'ลบ', onclick: function () { deleteExam(e); } }));
+      } else if (!(e.activeRoundIds || []).length) {
+        // เคยแจกแล้ว → ลบไม่ได้ (รักษาประวัติการสอบ) ให้เก็บเข้าคลังแทน
+        b.push(h('button', { class: 'btn btn-small btn-ghost', type: 'button', text: 'เก็บเข้าคลัง',
+          title: 'ข้อสอบที่เคยแจกแล้วลบไม่ได้ เก็บเข้าคลังเพื่อซ่อนจากรายการ (นำกลับได้)', onclick: function () { setStatus(e, 'ARCHIVED'); } }));
       }
     }
     return h('span', { class: 'row-actions' }, b);
@@ -127,6 +146,15 @@
           close(); RLP.router.go('exam/' + d.examId, 'สำเนาข้อสอบแล้ว');
         }).catch(function (x) { UI.clear(err).appendChild(UI.errorBox(x)); });
       } }]);
+  }
+
+  function deleteExam(e) {
+    UI.askReason('ลบข้อสอบ "' + e.title + '"', 'ข้อสอบนี้ยังไม่เคยแจก ลบแล้วจะหายจากทุกหน้าและนำกลับจากหน้าเว็บไม่ได้ (ระบบยังเก็บข้อมูลและเหตุผลไว้ในประวัติการแก้ไข) · ข้อในคลังข้อสอบไม่ถูกลบ', 'ลบข้อสอบ').then(function (reason) {
+      if (!reason) return;
+      RLP.api.call('exams.delete', { examId: e.examId, reason: reason }).then(function () {
+        UI.toast('ลบข้อสอบแล้ว'); load();
+      }).catch(function (x) { UI.toast(x.message, 'error'); });
+    });
   }
 
   function setStatus(e, status, after) {
