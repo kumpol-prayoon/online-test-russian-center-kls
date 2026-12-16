@@ -249,3 +249,8 @@ body.cyr-open .modal-wrap { bottom: 230px; }
 .exam-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
 .countdown { font-weight: 600; color: var(--info); }
 .code-input { font-size: 2rem; text-align: center; letter-spacing: .3em; }
+
+/* รหัสเข้าสอบในรายการ (หาง่าย) */
+.btn-key { background: #fff7e0; border-color: #e0b44a; color: #6b4a00; font-weight: 600; }
+.acode-sm { font-size: 1.35rem; letter-spacing: .08em; color: var(--primary); white-space: nowrap; }
+.btn-ghost.btn-danger { background: transparent; color: var(--error); border-color: var(--error); }

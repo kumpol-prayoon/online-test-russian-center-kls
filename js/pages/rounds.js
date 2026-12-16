@@ -97,6 +97,7 @@
       } },
       { label: 'ส่งแล้ว', get: function (a) { return a.submittedCount + ' / ' + a.eligibleCount; } },
       { label: 'สถานะ', get: function (a) { return phaseBadge(a.phase); } },
+      { label: 'รหัสเข้าสอบ', get: listCode },
       { label: '', get: function (a) { return h('a', { class: 'btn btn-small', href: '#round/' + encodeURIComponent(a.assignmentId), text: a.phase === 'OPEN' ? 'ติดตาม' : 'เปิด' }); } }
     ];
     UI.mount(
@@ -105,6 +106,26 @@
       flash ? UI.alert('ok', flash) : null,
       tabs,
       h('div', { class: 'card' }, UI.table(cols, d.items, f.phase ? 'ไม่มีรอบสอบในสถานะนี้' : 'ยังไม่มีรอบสอบ — ไปที่หน้า "ข้อสอบ" แล้วกด "แจก" ที่ข้อสอบที่เผยแพร่แล้ว')));
+  }
+
+  /** ช่องรหัสเข้าสอบในรายการรอบ: แสดงรหัสตัวโต หรือปุ่มสร้างรหัสได้ทันที */
+  function listCode(a) {
+    if (a.phase !== 'OPEN' && a.phase !== 'UPCOMING') return h('span', { class: 'muted small', text: '-' });
+    if (!a.codeRequired) return h('span', { class: 'muted small', text: 'ไม่ใช้รหัส' });
+    var c = a.code;
+    if (!c) return h('a', { class: 'small', href: '#round/' + encodeURIComponent(a.assignmentId), text: 'ดูในหน้ารอบ' });
+    if (c.valid && c.code) {
+      return h('span', null, h('strong', { class: 'acode-sm mono', text: c.code.replace(/(\d{3})(\d{3})/, '$1 $2') }),
+        h('div', { class: 'small muted', text: 'ถึง ' + RLP.util.thaiDateTime(c.expiresAt) }));
+    }
+    var make = h('button', { class: 'btn btn-small btn-primary', type: 'button', text: c.valid ? 'สร้างรหัสใหม่' : 'สร้างรหัส',
+      title: 'อายุรหัสตามที่ตั้งไว้ในรอบ (' + (a.codeTtlMin ? a.codeTtlMin + ' นาที' : 'จนปิดรอบ') + ')',
+      onclick: function (ev) {
+        UI.busy(ev.currentTarget, RLP.api.call('assign.code.new', { assignmentId: a.assignmentId }).then(function () {
+          UI.toast('สร้างรหัสแล้ว'); renderList();
+        }).catch(function (x) { UI.toast(x.message, 'error'); }));
+      } });
+    return h('span', null, make, c.valid && c.lost ? h('div', { class: 'small muted', text: 'รหัสเดิมยังใช้ได้แต่ดูซ้ำไม่ได้' }) : null);
   }
 
   /* ---------------- #round/<id> หน้าติดตาม ---------------- */
@@ -173,6 +194,7 @@
     UI.mount(
       UI.pageHeader(a.title, a.subjectCode + ' ' + a.subjectName, actions),
       flash ? UI.alert('ok', flash) : null,
+      h('div', { id: 'codeBox' }),
       h('div', { class: 'card' }, h('div', { class: 'round-status' }, phaseBadge(a.phase),
         a.phase === 'UPCOMING' ? h('span', { class: 'muted', text: ' เปิด' + until(a.openAt).replace('อีก', 'ใน') }) : null), info),
       h('div', { id: 'monBox' }, a.canProctor ? UI.loading('กำลังโหลดสถานะผู้สอบ…') : UI.alert('info', 'คุณไม่มีสิทธิ์คุมสอบในรอบนี้')),
@@ -201,9 +223,10 @@
         return h('span', { class: 'small' }, t, s.extraMin ? h('div', { class: 'muted', text: 'เวลาเพิ่ม +' + s.extraMin + ' นาที' }) : null);
       } }
     ];
+    var cbox = document.getElementById('codeBox');
+    if (cbox) { UI.clear(cbox); var cc = codeCard(m); if (cc) cbox.appendChild(cc); }
     UI.clear(box);
     UI.append(box, [
-      codeCard(m),
       h('div', { class: 'card' }, h('div', { class: 'mon-head' }, h('h2', { text: 'ผู้สอบ' }),
         h('span', { class: 'small muted', text: 'อัปเดต ' + RLP.util.thaiDateTime(m.builtAt) + ' · รีเฟรชเองทุก ' + m.pollSec + ' วินาที' })),
         stats,

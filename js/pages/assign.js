@@ -301,7 +301,7 @@
     UI.busy(st.els.save, call.then(function (r) {
       var id = r.assignment.assignmentId;
       var msg = st.mode === 'new' ? 'แจกข้อสอบแล้ว — นักเรียนจะเห็นในหน้า "แบบทดสอบของฉัน"' : 'บันทึกการแก้ไขแล้ว';
-      if (r.assignment.codeRequired && st.mode === 'new') msg += ' · เมื่อถึงเวลาสอบ กด "สร้างรหัสเข้าสอบ" แล้วประกาศในห้อง';
+      if (r.assignment.codeRequired && st.mode === 'new') msg += ' · รหัสเข้าสอบอยู่ด้านบนสุดของหน้านี้ (หรือดูได้จากปุ่ม 🔑 ในหน้า "ข้อสอบ")';
       RLP.router.go('round/' + id, msg);
     }).catch(function (x) {
       UI.showFieldErrors(st.els.form, x);
