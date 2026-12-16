@@ -1,7 +1,7 @@
 /**
- * examSettings.js — แท็บ "ตั้งค่า" และ "Blueprint และตรวจ" ของหน้าสร้างข้อสอบ
+ * examSettings.js — แท็บ "ตั้งค่า" และ "ตรวจก่อนเผยแพร่" ของหน้าสร้างข้อสอบ
  * RLP.examSettings.form(settings, opts)   → Element   (แก้ค่าใน settings โดยตรง แล้วเรียก opts.onChange)
- * RLP.examSettings.checkView(check, objectives) → Element
+ * RLP.examSettings.checkView(check, { onFix }) → Element  (onFix(fix) = ปุ่มแก้จากผลตรวจ)
  *
  * ค่าตั้งเหล่านี้เป็น "ค่าตั้งต้นของรอบสอบ" — เวลาเปิด/ปิดจริงกำหนดตอนมอบหมายรอบสอบ (Prompt 5)
  * ทุกค่าตรวจซ้ำที่ Server; การตั้งค่าบนหน้าเว็บไม่ใช่มาตรการความปลอดภัย
@@ -107,8 +107,8 @@
           check(rz, 'shuffleItems', 'สลับลำดับข้อ', ro, chRedraw),
           rz.shuffleItems ? check(rz, 'keepSections', 'สลับเฉพาะภายในตอน (ตอนเรียงตามเดิม)', ro, ch) : null,
           check(rz, 'shuffleChoices', 'สลับตัวเลือก (ตัวเลือกที่ตรึงไว้ เช่น "ถูกทุกข้อ" อยู่ที่เดิม)', ro, ch),
-          h('div', { class: 'field' }, h('label', { text: 'ชุดคู่ขนาน (ไม่บังคับ)' }), sets,
-            h('div', { class: 'hint', text: 'ใช้เมื่อต้องการพิมพ์หรือแจกเป็นชุด A/B/C — ทุกชุดคะแนนเต็มเท่ากัน' }))),
+          o.advanced ? h('div', { class: 'field' }, h('label', { text: 'ชุดคู่ขนาน (ไม่บังคับ)' }), sets,
+            h('div', { class: 'hint', text: 'ใช้เมื่อต้องการพิมพ์หรือแจกเป็นชุด A/B/C — ทุกชุดคะแนนเต็มเท่ากัน' })) : null),
         group('การสอบ (ค่าตั้งต้นของรอบสอบ)', 'เวลาเปิด–ปิดจริงตั้งตอนมอบหมายให้กลุ่มเรียน ค่านี้เป็นค่าเริ่มต้นเท่านั้น',
           when(df, 'openAt', 'เวลาเปิด', ro, ch), when(df, 'closeAt', 'เวลาปิด', ro, ch),
           num(df, 'maxAttempts', 'จำนวนครั้งที่สอบได้', 1, 10, ro, ch),
@@ -147,14 +147,21 @@
   var SKILL_LABEL = { NONE: 'ไม่ระบุ', MIXED: 'คละ' };
   function skillName(k) { return SKILL_LABEL[k] || RLP.qtypes.label(RLP.qtypes.SKILLS, k); }
 
-  function checkView(c) {
+  var FIX_LABEL = { SET_FULL: function (f) { return 'ตั้งคะแนนเต็มเป็น ' + f.value; }, REMOVE_SLOT: function (f) { return 'ลบกฎสุ่มช่อง ' + f.slot; } };
+
+  function checkView(c, opts) {
+    opts = opts || {};
     if (!c) return UI.alert('info', 'ยังไม่มีผลตรวจ');
     var out = [];
     out.push(h('div', { class: 'card' },
       h('h2', { text: 'ผลตรวจก่อนเผยแพร่' }),
       h('p', null, 'คะแนนรวม ', h('strong', { text: String(c.fullScore) }), ' · นักเรียน 1 คนได้ ', h('strong', { text: String(c.itemCount) }), ' ข้อ'),
       c.errors.length ? UI.h('div', { class: 'alert alert-error', role: 'alert' }, h('strong', { text: 'ต้องแก้ก่อนเผยแพร่ (' + c.errors.length + ')' }),
-        h('ul', null, c.errors.map(function (e) { return h('li', { text: e.message }); }))) :
+        h('ul', null, c.errors.map(function (e) {
+          var fx = e.fix && opts.onFix && FIX_LABEL[e.fix.action] ? h('button', { class: 'btn btn-small btn-primary ex-fix', type: 'button',
+            text: FIX_LABEL[e.fix.action](e.fix), onclick: function () { opts.onFix(e.fix); } }) : null;
+          return h('li', null, e.message, fx ? [' ', fx] : null);
+        }))) :
         UI.alert('ok', 'ผ่านการตรวจ เผยแพร่ได้'),
       c.warnings.length ? h('div', { class: 'alert alert-warn' }, h('strong', { text: 'ข้อควรระวัง (' + c.warnings.length + ')' }),
         h('ul', null, c.warnings.map(function (e) { return h('li', { text: e.message }); }))) : null));

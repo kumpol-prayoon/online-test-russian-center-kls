@@ -212,3 +212,10 @@ body.cyr-open .modal-wrap { bottom: 230px; }
   .tabs, .ex-bar, .page-head .actions, .filters { display: none !important; }
   .ex-paper { border: 0; }
 }
+
+/* แถบขั้นตอน + ปุ่มแก้ (ทำให้ง่ายขึ้น) */
+.ex-steps { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; padding: 0; margin: 0 0 10px; }
+.ex-steps li .btn { border: 1px solid var(--line); background: #fff; }
+.ex-steps li.done .btn { color: var(--ok); border-color: #abefc6; background: #ecfdf3; }
+.ex-fix { margin: 4px 0; }
+.ex-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }

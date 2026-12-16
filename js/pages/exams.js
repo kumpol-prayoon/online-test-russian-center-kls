@@ -91,7 +91,7 @@
     ];
 
     UI.mount(
-      UI.pageHeader('ข้อสอบ', 'สร้างข้อสอบจากคลัง ตั้งค่าการสอบ ตรวจ Blueprint แล้วเผยแพร่',
+      UI.pageHeader('ข้อสอบ', 'สร้างข้อสอบ → เลือกข้อจากคลัง → ตรวจ → ดูตัวอย่าง → เผยแพร่',
         canCreate ? h('button', { class: 'btn btn-primary', type: 'button', text: '+ สร้างข้อสอบ', onclick: function () { openCreate(d); } }) : null),
       flash ? UI.alert('ok', flash) : null,
       h('div', { class: 'card' }, bar),

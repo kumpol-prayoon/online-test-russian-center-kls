@@ -102,7 +102,7 @@
         UI.h('button', { class: 'btn btn-ghost btn-small', type: 'button', 'aria-label': 'ปิด', onclick: close, text: '✕' })),
       body, footer);
     var wrap = UI.h('div', { class: 'modal-wrap' }, box);
-    (buttons || []).forEach(function (b) {
+    (buttons || []).filter(function (b) { return !!b; }).forEach(function (b) {
       footer.appendChild(UI.h('button', { class: 'btn ' + (b.kind || ''), type: 'button', text: b.text,
         onclick: function () { b.onClick ? b.onClick(close) : close(); } }));
     });
