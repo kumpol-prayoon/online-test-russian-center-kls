@@ -82,7 +82,10 @@
         return e.scoreMismatch ? h('span', { class: 'text-error', text: '⚠ ' + t }) : t;
       } },
       { label: 'เวลา', get: function (e) { return e.durationMin + ' นาที'; } },
-      { label: 'สถานะ', get: statusBadge },
+      { label: 'สถานะ', get: function (e) {
+        var r = { OPEN: ['กำลังสอบ', 'info'], UPCOMING: ['มีรอบรอเปิด', 'info'], CLOSED: ['ปิดรอบแล้ว', 'gray'] }[e.roundState];
+        return h('span', null, statusBadge(e), r ? [' ', h('a', { href: '#rounds', class: 'badge badge-' + r[1], text: r[0] + (e.roundCount > 1 ? ' (' + e.roundCount + ' รอบ)' : '') })] : null);
+      } },
       { label: 'แก้ล่าสุด', get: function (e) {
         return h('span', { class: 'small', text: RLP.util.thaiDateTime(e.updatedAt) },
           e.updatedByName ? h('div', { class: 'small muted', text: e.updatedByName }) : null);
@@ -102,6 +105,9 @@
 
   function rowActions(e) {
     var b = [h('a', { class: 'btn btn-small', href: '#exam/' + encodeURIComponent(e.examId), text: e.canEdit && e.status !== 'ARCHIVED' ? 'เปิด/แก้ไข' : 'เปิด' })];
+    if (e.status === 'PUBLISHED' && RLP.session.can('exam.assign', 'write')) {
+      b.push(h('a', { class: 'btn btn-small btn-primary', href: '#assign/' + encodeURIComponent(e.examId), text: 'แจก' }));
+    }
     if (e.canEdit) {
       b.push(h('button', { class: 'btn btn-small btn-ghost', type: 'button', text: 'สำเนา', onclick: function () { copyExam(e); } }));
       if (e.status === 'ARCHIVED') {

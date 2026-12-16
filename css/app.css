@@ -219,3 +219,33 @@ body.cyr-open .modal-wrap { bottom: 230px; }
 .ex-steps li.done .btn { color: var(--ok); border-color: #abefc6; background: #ecfdf3; }
 .ex-fix { margin: 4px 0; }
 .ex-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+
+/* รอบสอบ / แจกข้อสอบ / ข้อสอบของฉัน (Prompt 5) */
+.check-list { display: flex; flex-direction: column; gap: 4px; margin-bottom: 6px; }
+.check-list .check { min-height: 40px; }
+.check-list.scroll { max-height: 280px; overflow-y: auto; border: 1px solid var(--line); border-radius: 8px; padding: 4px 8px; }
+.advanced > summary { font-size: 1.05rem; }
+.extra-rows { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+.extra-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.extra-row select { flex: 1 1 220px; width: auto; }
+.num-small { width: 5.5em; }
+.round-status { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.mon-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px; }
+.stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; margin: 8px 0 12px; }
+.stat { display: flex; flex-direction: column; padding: 10px; border-radius: 10px; background: #f2f4f7; }
+.stat strong { font-size: 1.6rem; line-height: 1.1; }
+.stat span { font-size: .85rem; }
+.stat-ok { background: #ecfdf3; color: var(--ok); } .stat-info { background: #eff8ff; color: var(--info); }
+.stat-warn { background: #fffaeb; color: var(--warn); } .stat-error { background: #fef3f2; color: var(--error); }
+.code-card { text-align: center; }
+.code-card .actions { justify-content: center; }
+.code-card select { width: auto; }
+.acode { font-size: clamp(2.6rem, 12vw, 4.5rem); font-weight: 700; letter-spacing: .12em; color: var(--primary); }
+.exam-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+.exam-card { display: flex; flex-direction: column; gap: 4px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+.exam-card.phase-open { border-color: var(--primary); border-width: 2px; }
+.exam-card.phase-closed { background: #f8f9fb; }
+.exam-card .btn { margin-top: 6px; }
+.exam-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.countdown { font-weight: 600; color: var(--info); }
+.code-input { font-size: 2rem; text-align: center; letter-spacing: .3em; }
