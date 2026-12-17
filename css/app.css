@@ -354,3 +354,8 @@ body.taking .env-tag { font-size: .75rem; padding: 2px; }
 .big-score { font-size: 1.3rem; }
 .my-score { font-size: 1.05rem; margin: 4px 0; }
 .my-score strong { font-size: 1.25rem; color: var(--ok); }
+
+/* ---------- รายงาน / ส่งออกคะแนน (Prompt 10) ---------- */
+.export-done { display: flex; flex-direction: column; gap: 2px; margin-top: 10px; }
+.table td.col-check, .table th.col-check { width: 36px; }
+.table td.col-check input { width: 22px; height: 22px; }
