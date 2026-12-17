@@ -24,9 +24,12 @@
     var pw = h('input', { name: 'password', type: 'password', autocomplete: 'current-password', required: true, maxlength: 64 });
     var msg = h('div');
     var btn = h('button', { class: 'btn btn-primary btn-block', type: 'submit', text: 'เข้าสู่ระบบ' });
-    var form = h('form', { class: 'card narrow', novalidate: true },
-      h('h1', { class: 'center', text: 'ระบบสอบออนไลน์ ภาษารัสเซีย' }),
-      h('p', { class: 'center muted', text: RLP.config.SCHOOL_NAME_FALLBACK }),
+    var form = h('form', { class: 'card narrow login-card', novalidate: true },
+      h('div', { class: 'login-emblem', 'aria-hidden': 'true' }),
+      h('h1', { class: 'center', text: 'ระบบสอบออนไลน์' }),
+      h('p', { class: 'center login-ru', lang: 'ru', text: 'Система онлайн-тестирования' }),
+      h('div', { class: 'ornament', 'aria-hidden': 'true' }, h('i')),
+      h('p', { class: 'center muted login-school', text: 'วิชาภาษารัสเซีย · ' + RLP.config.SCHOOL_NAME_FALLBACK }),
       flash ? UI.alert('info', flash) : null,
       msg,
       UI.field('รหัสนักเรียน หรือ ชื่อผู้ใช้ (ครู)', login),
