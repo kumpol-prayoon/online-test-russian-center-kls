@@ -308,3 +308,33 @@ body.taking .env-tag { font-size: .75rem; padding: 2px; }
   .take-bar-title { flex: 1 1 100%; }
   .take-nav .btn { padding: 8px 10px; }
 }
+
+/* คุมสอบสด + รายงานความผิดปกติ (Prompt 7) */
+.flag { display: inline-block; min-width: 1.4em; text-align: center; font-size: 1.05rem; line-height: 1; }
+.flag-none { color: var(--muted); }
+.col-flag { width: 2.4em; text-align: center; }
+.flag-why { color: var(--muted); margin-top: 2px; }
+.text-warn { color: var(--warn); font-weight: 600; }
+.stat-btn { border: 0; font: inherit; text-align: left; cursor: pointer; }
+.stat-btn:hover { outline: 2px solid var(--line); }
+.room-actions { margin: 4px 0 10px; }
+.notices { margin: 4px 0 10px; }
+.notices ul { margin: 4px 0; padding-left: 1.2em; }
+.linkbtn { background: none; border: 0; padding: 0; font: inherit; color: var(--primary); text-decoration: underline; cursor: pointer; text-align: left; }
+.disclaimer { font-size: .85rem; }
+.stu-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-bottom: 6px; }
+.stu-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.stu-actions .btn { min-height: 44px; }
+.btn-danger-outline { background: #fff; color: var(--error); border-color: var(--error); }
+.flag-box { background: #fffaeb; border-radius: 8px; padding: 8px 10px; margin: 8px 0; }
+.flag-box ul, ul.notes { margin: 4px 0; padding-left: 1.2em; }
+.ig-section h2 { display: flex; align-items: center; gap: 6px; }
+.review-form { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 8px; }
+.take-ann-item { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 6px; }
+.take-ann-text { flex: 1 1 100%; font-size: 1.05rem; font-weight: 600; white-space: pre-wrap; }
+.print-only { display: none; }
+@media print {
+  .print-only { display: block; }
+  .page-head .btn, .busy-pill { display: none !important; }
+  .card { break-inside: avoid; border: 1px solid #ccc; box-shadow: none; }
+}

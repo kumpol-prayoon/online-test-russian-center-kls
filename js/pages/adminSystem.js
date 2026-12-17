@@ -37,7 +37,7 @@
     RLP.api.call('admin.settings.get', {}).then(function (d) {
       UI.clear(settingsBox);
       var inputs = {};
-      var form = h('form', { novalidate: true }, d.items.map(function (it) {
+      var fieldOf = function (it) {
         var input;
         if (it.type === 'BOOL') {
           input = UI.select(it.key, [{ value: 'TRUE', label: 'ใช่' }, { value: 'FALSE', label: 'ไม่ใช่' }], String(it.value).toUpperCase());
@@ -46,7 +46,15 @@
         }
         inputs[it.key] = { input: input, old: String(it.value) };
         return UI.field(it.description, input, it.type === 'INT' ? 'ช่วง ' + it.min + '–' + it.max : null);
-      }));
+      };
+      // Prompt 7: เกณฑ์ตรวจความผิดปกติ (group 'integrity') ซ่อนไว้ใต้ "ตัวเลือกขั้นสูง" — ค่าเริ่มต้นใช้ได้เลย
+      var basic = d.items.filter(function (it) { return it.group !== 'integrity'; });
+      var ig = d.items.filter(function (it) { return it.group === 'integrity'; });
+      var form = h('form', { novalidate: true }, basic.map(fieldOf),
+        ig.length ? h('details', { class: 'advanced' },
+          h('summary', { text: 'ตัวเลือกขั้นสูง: เกณฑ์ตรวจความผิดปกติ (' + ig.length + ' ค่า)' }),
+          h('p', { class: 'hint', text: 'ใช้กับธงในหน้าคุมสอบและรายงานหลังสอบ ค่าเริ่มต้นเหมาะกับห้อง 30–45 คน ถ้าปรับให้ไวขึ้นจะขึ้นธงผิดบ่อยขึ้น' }),
+          ig.map(fieldOf)) : null);
       var msg = h('div');
       var btn = h('button', { class: 'btn btn-primary', type: 'button', text: 'บันทึกค่าตั้งค่า', disabled: !S.can('settings.manage', 'write') });
       btn.addEventListener('click', function () {

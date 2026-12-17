@@ -2,6 +2,7 @@
  * rounds.js — รอบสอบ (Prompt 5)
  *   #rounds          รายการรอบสอบ (เปิดอยู่ / รอเปิด / ปิดแล้ว)
  *   #round/<id>      หน้าติดตามรอบสอบ: ตัวเลขสรุป, รหัสเข้าสอบ, รายชื่อ + สถานะ (ถามใหม่ทุก 20 วินาที)
+ *                    Prompt 7: ส่วนคุมสอบสด (ธง, ไทม์ไลน์, ปุ่มคุมสอบ) อยู่ใน proctor.js
  * ตัวช่วยเวลา (RLP.rounds.*) ใช้ร่วมกับ assign.js และ myExams.js
  * การซ่อนปุ่มตามสิทธิ์เป็นแค่ความสะดวก Server ตรวจสิทธิ์ เวลา และสถานะทุกคำขอเสมอ
  */
@@ -204,57 +205,11 @@
   function drawMonitor() {
     var box = document.getElementById('monBox');
     if (!box) return;
-    var m = mon.data, c = m.counts;
-    var tile = function (n, label, kind) { return h('div', { class: 'stat stat-' + (kind || 'gray') }, h('strong', { text: String(n) }), h('span', { text: label })); };
-    var stats = h('div', { class: 'stats' },
-      tile(c.eligible, 'มีสิทธิ์สอบ'), tile(c.entered, 'เข้าสอบแล้ว', 'info'), tile(c.inProgress, 'กำลังสอบ', 'info'),
-      tile(c.submitted, 'ส่งแล้ว', 'ok'), tile(c.notEntered, 'ยังไม่เข้า', c.notEntered ? 'warn' : 'gray'),
-      c.absent ? tile(c.absent, 'ขาดสอบ', 'error') : null, tile(c.flagged, 'มีเหตุผิดปกติ', c.flagged ? 'error' : 'gray'),
-      tile(c.graded, 'ตรวจแล้ว'));
-    var cols = [
-      { label: 'เลขที่', get: function (s) { return s.classNo || '-'; } },
-      { label: 'รหัส', get: function (s) { return h('span', { class: 'mono', text: s.studentCode }); } },
-      { label: 'ชื่อ', get: function (s) { return h('span', null, s.name, s.groupName ? h('div', { class: 'small muted', text: s.groupName }) : null); } },
-      { label: 'สถานะ', get: function (s) {
-        var marks = [];
-        if (s.leaves) marks.push(UI.badge('ออกจากหน้าสอบ ' + s.leaves + ' ครั้ง', 'warn'));
-        if (s.deviceChanged) marks.push(UI.badge('เปลี่ยนเครื่อง', 'warn'));
-        if (s.flags && !marks.length) marks.push(UI.badge('⚑ มีเหตุผิดปกติ', 'error'));
-        return h('span', { class: 'mon-status' }, studentBadge(s.status), marks.map(function (b) { return [' ', b]; }));
-      } },
-      { label: 'เวลา', get: function (s) {
-        var t = s.submittedAt ? 'ส่ง ' + RLP.util.thaiDateTime(s.submittedAt) : s.startedAt ? 'เริ่ม ' + RLP.util.thaiDateTime(s.startedAt) : '';
-        return h('span', { class: 'small' }, t, s.extraMin ? h('div', { class: 'muted', text: 'เวลาเพิ่ม +' + s.extraMin + ' นาที' }) : null);
-      } },
-      // Prompt 6 (D4): ระบบหยุดการสอบชั่วคราวเมื่อออกจากหน้าสอบเกินกำหนด → ครูพิจารณาแล้วกดปลดล็อก (คืนเวลาที่ถูกหยุด)
-      { label: '', get: function (s) {
-        if (s.status !== 'PAUSED' || !s.attemptId || !RLP.session.can('proctor', 'write')) return null;
-        return h('button', { class: 'btn btn-small btn-primary', type: 'button', text: 'ปลดล็อก', onclick: function () { unlock(s); } });
-      } }
-    ];
+    var m = mon.data;
     var cbox = document.getElementById('codeBox');
     if (cbox) { UI.clear(cbox); var cc = codeCard(m); if (cc) cbox.appendChild(cc); }
-    UI.clear(box);
-    UI.append(box, [
-      h('div', { class: 'card' }, h('div', { class: 'mon-head' }, h('h2', { text: 'ผู้สอบ' }),
-        h('span', { class: 'small muted', text: 'อัปเดต ' + RLP.util.thaiDateTime(m.builtAt) + ' · รีเฟรชเองทุก ' + m.pollSec + ' วินาที' })),
-        stats,
-        h('p', { class: 'hint', text: 'ข้อมูลการออกจากหน้าสอบอาจช้ากว่าจริงไม่เกิน 1 นาที เป็นหลักฐานให้ครูพิจารณาเท่านั้น ระบบไม่ลงโทษเอง' }),
-        UI.table(cols, m.students, 'ยังไม่มีนักเรียนในรอบนี้ (ตรวจกลุ่มเรียนว่ามีรายชื่อหรือไม่)'))
-    ]);
-  }
-
-  /** ปลดล็อกการสอบที่ระบบหยุดไว้ (ต้องใส่เหตุผล → AuditLog) */
-  function unlock(s) {
-    UI.askReason('ปลดล็อกการสอบ: ' + (s.name || s.studentCode),
-      'นักเรียนออกจากหน้าสอบ ' + (s.leaves || 0) + ' ครั้ง ระบบจึงหยุดไว้ชั่วคราว เมื่อปลดล็อก นักเรียนทำต่อได้และได้เวลาที่ถูกหยุดคืน',
-      'ปลดล็อก').then(function (reason) {
-      if (!reason) return;
-      RLP.api.call('exam.unlock', { attemptId: s.attemptId, reason: reason }).then(function (r) {
-        UI.toast('ปลดล็อกแล้ว' + (r && r.refundMin ? ' (คืนเวลา ' + r.refundMin + ' นาที)' : ''));
-        poll(false);
-      }).catch(function (x) { UI.toast(x.message, 'error'); });
-    });
+    // Prompt 7: ตารางคุมสอบสด + ปุ่มรายคน/ทั้งห้อง อยู่ใน proctor.js
+    RLP.proctor.drawLive(box, m, mon.asg, function () { poll(false); });
   }
 
   /** การ์ดรหัสเข้าสอบ: แสดงตัวใหญ่ให้ประกาศในห้อง + ปุ่มสร้างใหม่ */

@@ -142,6 +142,7 @@
       net: h('span', { class: 'take-net badge' }),
       progress: h('span', { class: 'take-progress small' }),
       notice: h('div', { class: 'take-notice' }),
+      ann: h('div', { class: 'take-ann', 'aria-live': 'polite' }),   // Prompt 7: ประกาศจากครูคุมสอบ
       fs: h('fieldset', { class: 'take-fs' }),
       nav: h('div', { class: 'take-nav' })
     };
@@ -149,8 +150,9 @@
       h('div', { class: 'take-bar-title' }, h('strong', { text: v.title }),
         h('span', { class: 'small muted', text: v.studentName + (v.studentCode ? ' · ' + v.studentCode : '') })),
       h('div', { class: 'take-bar-right' }, T.el.progress, T.el.net, T.el.timer));
-    UI.mount(h('div', { class: 'take' }, bar, T.el.notice, T.el.fs, T.el.nav, watermark(v.watermark)));
+    UI.mount(h('div', { class: 'take' }, bar, T.el.ann, T.el.notice, T.el.fs, T.el.nav, watermark(v.watermark)));
     drawPage(v.cur || 0, v.page || []);
+    showNotices(v.notices);
     setNet(store.unsentCount(T.sentRev) ? 'unsaved' : 'saved');
     if (v.status === 'PAUSED') showPaused(true);
     if (store.pending(1).length || store.eventCount()) syncSoon(1);
@@ -371,6 +373,7 @@
   /** ใช้ข้อมูลสถานะจาก Server (เวลา, สถานะ, การออกจากหน้าสอบ) */
   function applyServer(r) {
     if (typeof r.remainingSec === 'number') T.endMs = Date.now() + r.remainingSec * 1000;
+    if (r.notices) showNotices(r.notices);
     if (r.leaves && r.leaves.used > T.leavesSeen) { T.leavesSeen = r.leaves.used; leaveNotice(r.leaves.used, r.leaves); }
     var was = T.status;
     if (r.status) T.status = r.status;
@@ -409,6 +412,38 @@
     if (!sticky) setTimeout(function () { if (T && n.firstChild) UI.clear(n); }, 8000);
   }
 
+  /* ---------------- ประกาศจากครูคุมสอบ (Prompt 7 D6) ---------------- */
+
+  /** id ประกาศที่นักเรียนกด "รับทราบ" แล้ว (เก็บในเครื่องต่อ Attempt — แค่ความสะดวก ไม่ใช่ข้อมูลสำคัญ) */
+  function seenKey() { return 'rlp.notice.seen.' + T.v.attemptId; }
+  function seenIds() {
+    try { return JSON.parse(window.sessionStorage.getItem(seenKey()) || '[]'); } catch (e) { return []; }
+  }
+  function markSeen(id) {
+    var ids = seenIds();
+    if (ids.indexOf(id) < 0) ids.push(id);
+    try { window.sessionStorage.setItem(seenKey(), JSON.stringify(ids.slice(-20))); } catch (e) { /* ไม่เป็นไร */ }
+  }
+
+  /** แสดงประกาศที่ยังไม่ได้กดรับทราบ (ใหม่สุดอยู่บน) */
+  function showNotices(list) {
+    if (!T || !T.el || !Array.isArray(list)) return;
+    var seen = seenIds();
+    var unseen = list.filter(function (n) { return n && n.id && seen.indexOf(n.id) < 0; }).reverse();
+    var box = UI.clear(T.el.ann);
+    var fresh = unseen.filter(function (n) { return !T.noticeShown || T.noticeShown.indexOf(n.id) < 0; });
+    T.noticeShown = unseen.map(function (n) { return n.id; });
+    unseen.forEach(function (n) {
+      var item = h('div', { class: 'alert alert-info take-ann-item', role: 'status' },
+        h('strong', { text: '📢 ประกาศจากครู ' }), h('span', { class: 'small muted', text: RLP.proctor ? RLP.proctor.hms(n.at) : '' }),
+        h('div', { class: 'take-ann-text', text: n.text }),
+        h('button', { class: 'btn btn-small', type: 'button', text: 'รับทราบ', onclick: function () { markSeen(n.id); box.removeChild(item); } }));
+      box.appendChild(item);
+    });
+    if (fresh.length && T.v && T.noticeInit) UI.toast('มีประกาศใหม่จากครู');
+    T.noticeInit = true;
+  }
+
   function leaveNotice(used, info) {
     var max = info ? info.max : T.v.security.maxLeaves;
     var text = 'ระบบบันทึกว่าคุณออกจากหน้าสอบ ' + used + ' ครั้ง' + (max !== null && max !== undefined ? ' (อนุญาต ' + max + ' ครั้ง)' : '');
@@ -422,7 +457,7 @@
     T.el.fs.disabled = !!on;
     if (on) {
       setNet('paused');
-      notice('warn', 'การสอบถูกหยุดชั่วคราว เพราะออกจากหน้าสอบเกินที่กำหนด กรุณาแจ้งครู เมื่อครูปลดล็อก หน้านี้จะทำต่อได้เอง (ได้เวลาที่ถูกหยุดคืน)', true);
+      notice('warn', 'การสอบถูกหยุดชั่วคราว (ครูล็อก หรือออกจากหน้าสอบเกินที่กำหนด) กรุณาแจ้งครู เมื่อครูปลดล็อก หน้านี้จะทำต่อได้เอง (ได้เวลาที่ถูกหยุดคืน)', true);
       clearInterval(T.syncTimer);
       T.syncTimer = setInterval(function () { sync(); }, 10000);
     } else {
