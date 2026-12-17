@@ -182,6 +182,10 @@
       if (a.phase === 'CLOSED') actions.push(h('button', { class: 'btn btn-primary', type: 'button', text: 'เปิดรอบต่อ', onclick: reopen }));
       actions.push(h('button', { class: 'btn btn-ghost', type: 'button', text: 'ยกเลิกรอบ', onclick: cancelRound }));
     }
+    // Prompt 9: ปุ่มไปหน้าคะแนน (เฉพาะผู้มีสิทธิ์ตรวจ; Server ตรวจสิทธิ์ซ้ำ)
+    if (RLP.session.can('grade', 'read') && a.phase !== 'UPCOMING' && a.phase !== 'CANCELLED') {
+      actions.unshift(h('a', { class: 'btn btn-primary', href: '#scores/' + encodeURIComponent(a.assignmentId), text: 'คะแนน' }));
+    }
     var info = h('dl', { class: 'kv' },
       h('dt', { text: 'ข้อสอบ' }), h('dd', null, h('a', { href: '#exam/' + encodeURIComponent(a.examId), text: a.examTitle }),
         ' ', h('span', { class: 'muted small', text: 'v' + a.examVersion })),
