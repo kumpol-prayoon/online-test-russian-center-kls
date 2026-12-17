@@ -174,8 +174,11 @@
   UI.busy = function (btn, promise, busyText) {
     var old = btn.textContent;
     btn.disabled = true;
-    btn.textContent = busyText || 'กำลังดำเนินการ…';
-    return promise.finally(function () { btn.disabled = false; btn.textContent = old; });
+    btn.setAttribute('aria-busy', 'true');
+    UI.clear(btn);
+    btn.appendChild(UI.h('span', { class: 'spinner spinner-sm' }));
+    btn.appendChild(document.createTextNode(busyText || 'กำลังดำเนินการ…'));
+    return promise.finally(function () { btn.disabled = false; btn.removeAttribute('aria-busy'); btn.textContent = old; });
   };
 
   /** ตาราง: cols = [{label, get(row) → string|Node, class}] */
