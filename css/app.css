@@ -104,8 +104,17 @@ pre { white-space: pre-wrap; word-break: break-word; max-width: 420px; }
 }
 
 .loading { display: flex; align-items: center; gap: 8px; color: var(--muted); padding: 16px 0; }
+/* ตัวหมุนบอกว่าระบบกำลังทำงาน (.spinner อยู่ด้านล่าง) */
+.spinner { display: inline-block; flex: none; }
+.spinner.spinner-sm { width: 14px; height: 14px; border-width: 2px; }
+.btn .spinner { border-color: currentColor; border-right-color: transparent; opacity: .8; }
+.busy-pill { position: fixed; top: 10px; right: 10px; z-index: 70; display: flex; align-items: center; gap: 8px;
+  padding: 6px 12px; border-radius: 999px; background: #fff; color: var(--primary); border: 1px solid var(--line); font-size: .9rem;
+  box-shadow: 0 2px 8px rgba(0,0,0,.18); pointer-events: none; }
+.busy-pill[hidden] { display: none; }
 .spinner { width: 18px; height: 18px; border: 3px solid #d0d5dd; border-top-color: var(--primary); border-radius: 50%; animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2s; } }
 .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 60; max-width: 90vw;
   padding: 10px 16px; border-radius: 8px; background: #1f2330; color: #fff; box-shadow: 0 6px 20px rgba(0,0,0,.2); }
 .toast-error { background: var(--error); }
@@ -128,7 +137,7 @@ pre { white-space: pre-wrap; word-break: break-word; max-width: 420px; }
 .slip-foot { font-size: .75rem; color: var(--muted); margin-top: 6px; word-break: break-all; }
 
 @media print {
-  .topbar, .env-tag, .no-print, .toast, .banner, #modalRoot { display: none !important; }
+  .topbar, .env-tag, .no-print, .toast, .banner, .busy-pill, #modalRoot { display: none !important; }
   body { background: #fff; } .app { padding: 0; max-width: none; }
   .slips { grid-template-columns: 1fr 1fr; gap: 6mm; }
   .slip { border-color: #000; }

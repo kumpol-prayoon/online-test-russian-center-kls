@@ -25,6 +25,34 @@
     return /\.(list|get|me|ping|status)$/.test(action) || action === 'system.ping' || action === 'admin.status';
   }
 
+  /**
+   * ตัวบอกสถานะ "ระบบกำลังทำงาน" (ตัวหมุนเล็กมุมขวาบน) — แสดงเมื่อมีคำขอค้างเกิน BUSY_DELAY_MS
+   * ไม่บังหน้าจอ ไม่บล็อกการคลิก; คำขอเบื้องหลังที่ทำซ้ำเป็นระยะ (QUIET_ACTIONS หรือ opts.quiet) ไม่แสดง
+   */
+  var BUSY_DELAY_MS = 300;
+  var QUIET_ACTIONS = ['exam.sync', 'assign.monitor'];
+  var pending = 0, busyTimer = null, busyEl = null;
+  function busyStart() {
+    pending++;
+    if (pending === 1 && !busyTimer) busyTimer = setTimeout(function () { busyTimer = null; if (pending > 0) showBusy(true); }, BUSY_DELAY_MS);
+  }
+  function busyEnd() {
+    pending = Math.max(0, pending - 1);
+    if (pending > 0) return;
+    if (busyTimer) { clearTimeout(busyTimer); busyTimer = null; }
+    showBusy(false);
+  }
+  function showBusy(on) {
+    if (!busyEl) {
+      if (!on) return;
+      busyEl = RLP.ui.h('div', { class: 'busy-pill', role: 'status', 'aria-live': 'polite' },
+        RLP.ui.h('span', { class: 'spinner' }), ' ', 'กำลังทำงาน…');
+      document.body.appendChild(busyEl);
+    }
+    busyEl.hidden = !on;
+  }
+  A.isBusy = function () { return pending > 0; };
+
   function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
 
   function once(action, payload, opts) {
@@ -67,8 +95,8 @@
    * เรียก API
    * @param {string} action
    * @param {Object} payload
-   * @param {Object=} opts { idemKey } — action ที่ Server กำหนดให้ idempotent ต้องส่ง idemKey
-   *        (ส่ง idemKey เดิมเมื่อกดซ้ำ Server จะไม่ทำซ้ำ)
+   * @param {Object=} opts { idemKey, quiet } — action ที่ Server กำหนดให้ idempotent ต้องส่ง idemKey
+   *        (ส่ง idemKey เดิมเมื่อกดซ้ำ Server จะไม่ทำซ้ำ); quiet: true = ไม่แสดงตัวหมุน
    * @return {Promise<Object>} data
    */
   A.call = function (action, payload, opts) {
@@ -83,7 +111,11 @@
         throw err;
       });
     };
-    return run().catch(function (err) {
+    var quiet = opts.quiet || QUIET_ACTIONS.indexOf(action) >= 0;
+    if (!quiet) busyStart();
+    return run().finally(function () {
+      if (!quiet) busyEnd();
+    }).catch(function (err) {
       handleGlobal(err);
       throw err;
     });
