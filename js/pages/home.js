@@ -31,6 +31,7 @@
     if (S.can('qbank.view', 'read')) tiles.push(tile('#qbank', 'คลังข้อสอบ', 'เพิ่ม แก้ไข นำเข้า ส่งออกข้อสอบ'));
     if (S.can('qbank.view', 'read')) tiles.push(tile('#exams', 'ข้อสอบ', 'สร้างชุดข้อสอบ กฎสุ่ม ตั้งค่า เผยแพร่'));
     if (S.can('exam.assign', 'read')) tiles.push(tile('#rounds', 'รอบสอบ', 'แจกข้อสอบ กำหนดเวลา รหัสเข้าสอบ ติดตามผู้สอบ'));
+    if (S.can('report.view', 'read')) tiles.push(tile('#reports', 'รายงาน / ส่งออกคะแนน', 'สถิติรายรอบ ส่งออก CSV สมุดคะแนน'));
     if (S.can('user.manage', 'read')) tiles.push(tile('#admin-users', 'ผู้ใช้และบทบาท', 'บัญชีครู สิทธิ์ ปิด/เปิดบัญชี'));
     if (S.can('settings.manage', 'read')) {
       tiles.push(tile('#admin-academic', 'ปีการศึกษา / รายวิชา', 'ภาคเรียน รหัสวิชา ห้องเรียน'));

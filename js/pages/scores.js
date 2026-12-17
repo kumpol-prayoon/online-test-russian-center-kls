@@ -100,6 +100,10 @@
     var c = d.counts, st = d.stats || {};
     var flash = RLP.router.takeFlash();
     var actions = [h('button', { class: 'btn', type: 'button', text: '↻ รีเฟรช', onclick: function () { renderRound([cur.id]); } })];
+    // Prompt 10: ส่งออก CSV (Server ตรวจสิทธิ์ export อีกครั้ง)
+    if (RLP.session.can('export', 'read') && RLP.reports) {
+      actions.push(h('button', { class: 'btn', type: 'button', text: '⬇ ส่งออก CSV', onclick: function () { RLP.reports.openRoundExport(d.assignmentId, d.title); } }));
+    }
 
     var stats = h('div', { class: 'stats' },
       stat(c.graded + '/' + c.eligible, 'ตรวจเสร็จ', 'ok'),
