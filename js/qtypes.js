@@ -48,6 +48,7 @@
   };
 
   var LETTERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+  var TH_LETTERS = ['ก', 'ข', 'ค', 'ง', 'จ', 'ฉ', 'ช', 'ซ'];
   var tmpSeq = 0;
   function tmpId() { tmpSeq++; return 'n' + tmpSeq; }
 
@@ -419,14 +420,23 @@
 
   /**
    * @param {Object} view มุมมองนักเรียน (ไม่มีเฉลย)
-   * @param {Object=} opts { name: ใช้แยกกลุ่ม radio เมื่อมีหลายข้อในหน้าเดียว }
+   * @param {Object=} opts { name: ใช้แยกกลุ่ม radio เมื่อมีหลายข้อในหน้าเดียว,
+   *        value: คำตอบเดิม (รูปแบบเดียวกับ getAnswer — หน้าสอบใช้ตอนกลับเข้าทำต่อ),
+   *        onChange(answer): เรียกเมื่อนักเรียนเปลี่ยนคำตอบ (หน้าสอบใช้บันทึกอัตโนมัติ),
+   *        letters: 'th' = ป้ายตัวเลือก ก ข ค ง (ค่าเริ่มต้น A B C D) }
    * @return {{el: Element, getAnswer: function(): Object}} getAnswer → รูปแบบ tryAnswer ของ qbank.preview
    */
   T.render = function (view, opts) {
     opts = opts || {};
     var name = opts.name || ('q' + RLP.util.randomId(6));
+    var val = opts.value || {};
+    var letters = opts.letters === 'th' ? TH_LETTERS : LETTERS;
     var el = h('div', { class: 'q-view' });
     var getAnswer = function () { return {}; };
+    var changed = function () { if (typeof opts.onChange === 'function') opts.onChange(getAnswer()); };
+    // แจ้งการเปลี่ยนคำตอบจากทุกช่องในข้อนี้ (เลือก/พิมพ์)
+    el.addEventListener('change', changed);
+    el.addEventListener('input', changed);
     var note = view.stem && view.stem.note ? h('div', { class: 'q-note muted', text: view.stem.note }) : null;
 
     switch (view.type) {
@@ -436,10 +446,11 @@
         if (note) el.appendChild(note);
         if (view.multi) el.appendChild(h('p', { class: 'hint', text: 'เลือกได้มากกว่า 1 ข้อ' }));
         el.appendChild(h('div', { class: 'q-choices' }, (view.choices || []).map(function (c, i) {
-          var inp = h('input', { type: view.multi ? 'checkbox' : 'radio', name: name, value: c.id });
+          var inp = h('input', { type: view.multi ? 'checkbox' : 'radio', name: name, value: c.id,
+            checked: (val.choiceIds || []).indexOf(c.id) >= 0 });
           inputs.push(inp);
           return h('label', { class: 'q-choice' }, inp,
-            view.type === 'TRUE_FALSE' ? null : h('span', { class: 'qt-letter', text: LETTERS[i] + '.' }),
+            view.type === 'TRUE_FALSE' ? null : h('span', { class: 'qt-letter', text: letters[i] + '.' }),
             h('span', { lang: 'ru', text: c.text }));
         })));
         getAnswer = function () {
@@ -455,7 +466,8 @@
           return { value: r.id, label: (i + 1) + '. ' + r.text };
         }));
         el.appendChild(h('div', { class: 'q-match' }, (view.left || []).map(function (l) {
-          var s = UI.select('m_' + l.id, opts2, '');
+          var cur = (val.pairs || []).filter(function (x) { return x.left === l.id; })[0];
+          var s = UI.select('m_' + l.id, opts2, cur ? cur.right : '');
           s.setAttribute('aria-label', 'คู่ของ ' + l.text);
           sels.push({ left: l.id, sel: s });
           return h('div', { class: 'q-match-row' }, h('span', { lang: 'ru', text: l.text }), s);
@@ -480,6 +492,8 @@
             autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', 'aria-label': 'ช่องที่ ' + m[1],
             style: null });
           inp.size = Math.max(4, Math.min(40, Number(b.size) || 10));
+          var old = (val.blanks || []).filter(function (x) { return x.id === id; })[0];
+          if (old) inp.value = old.text || '';
           fields.push({ id: id, input: inp });
           p.appendChild(inp);
         });
@@ -492,7 +506,7 @@
         el.appendChild(stemBlock(view.stem.text));
         if (note) el.appendChild(note);
         var ans = h('input', { type: 'text', 'data-cyr': '1', maxlength: view.maxLength || LIM.SHORT_MAX_LENGTH,
-          autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', 'aria-label': 'คำตอบ' });
+          autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', 'aria-label': 'คำตอบ', value: val.text || '' });
         el.appendChild(ans);
         getAnswer = function () { return { text: ans.value }; };
         break;
@@ -501,14 +515,21 @@
         el.appendChild(stemBlock(view.stem.text));
         if (note) el.appendChild(note);
         var items = (view.items || []).slice();
+        if (val.order && val.order.length === items.length) {
+          var byId = {};
+          items.forEach(function (it) { byId[it.id] = it; });
+          var re = val.order.map(function (id) { return byId[id]; }).filter(Boolean);
+          if (re.length === items.length) items = re;
+        }
         var box = h('ol', { class: 'q-order' });
+        var move = function (i, d) { items.splice(i + d, 0, items.splice(i, 1)[0]); draw(); changed(); };
         var draw = function () {
           UI.clear(box);
           items.forEach(function (it, i) {
             box.appendChild(h('li', { class: 'q-order-item' }, h('span', { lang: 'ru', text: it.text }),
               h('span', { class: 'row-actions' },
-                smallBtn('↑', function () { if (i > 0) { items.splice(i - 1, 0, items.splice(i, 1)[0]); draw(); } }, 'btn-ghost', 'เลื่อนขึ้น'),
-                smallBtn('↓', function () { if (i < items.length - 1) { items.splice(i + 1, 0, items.splice(i, 1)[0]); draw(); } }, 'btn-ghost', 'เลื่อนลง'))));
+                smallBtn('↑', function () { if (i > 0) move(i, -1); }, 'btn-ghost', 'เลื่อนขึ้น'),
+                smallBtn('↓', function () { if (i < items.length - 1) move(i, 1); }, 'btn-ghost', 'เลื่อนลง'))));
           });
         };
         draw();

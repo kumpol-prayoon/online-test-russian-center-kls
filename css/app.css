@@ -254,3 +254,48 @@ body.cyr-open .modal-wrap { bottom: 230px; }
 .btn-key { background: #fff7e0; border-color: #e0b44a; color: #6b4a00; font-weight: 600; }
 .acode-sm { font-size: 1.35rem; letter-spacing: .08em; color: var(--primary); white-space: nowrap; }
 .btn-ghost.btn-danger { background: transparent; color: var(--error); border-color: var(--error); }
+
+/* ---------------- หน้าทำข้อสอบ (Prompt 6) ---------------- */
+.take-wrap { max-width: 760px; margin: 0 auto; }
+.take-rules h1 { margin-bottom: .6rem; }
+.take-rule-list { padding-left: 1.2rem; display: flex; flex-direction: column; gap: 6px; }
+.take-instr { white-space: pre-wrap; background: #f8f9fb; border-radius: 8px; padding: 10px 12px; margin: 8px 0; }
+.take-accept { margin: 12px 0; font-weight: 600; }
+.take { max-width: 860px; margin: 0 auto; padding-bottom: 90px; }
+.take-bar { position: sticky; top: 0; z-index: 9; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+  gap: 6px 12px; padding: 8px 12px; margin: calc(-1 * var(--gap)) calc(-1 * var(--gap)) var(--gap);
+  background: #fff; border-bottom: 1px solid var(--line); }
+.take-bar-title { display: flex; flex-direction: column; min-width: 0; }
+.take-bar-title strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.take-bar-right { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.take-timer { font-size: 1.2rem; font-weight: 700; padding: 2px 10px; border-radius: 8px; background: #eff8ff; color: var(--info); }
+.take-timer.warn { background: #fffaeb; color: var(--warn); }
+.take-timer.danger { background: #fef3f2; color: var(--error); }
+.take-fs { border: 0; margin: 0; padding: 0; min-width: 0; }
+.take-fs[disabled] { opacity: .55; }
+.take-fs.busy { opacity: .6; pointer-events: none; }
+.take-section h2 { margin: 6px 0 2px; }
+.take-q-head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 6px; }
+/* กันเลือก/คัดลอกโจทย์ (ความไม่สะดวกเท่านั้น ไม่ใช่ความปลอดภัย) — ช่องคำตอบยังพิมพ์/เลือกได้ */
+.take-q .q-stem, .take-q .q-choice span, .take-q .q-match-row > span, .take-q .q-order-item > span:first-child {
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.take-q-tools { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.take-mark.on { color: var(--warn); border-color: var(--warn); }
+.take-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 9; display: flex; justify-content: space-between; align-items: center;
+  gap: 8px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid var(--line); }
+.take-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); gap: 8px; }
+.take-cell { min-height: 48px; border: 1px solid var(--line); border-radius: 8px; background: #fff; font: inherit; font-weight: 600; cursor: pointer; position: relative; }
+.take-cell.done { background: var(--primary); border-color: var(--primary); color: #fff; }
+.take-cell.current { outline: 3px solid #f79009; outline-offset: 1px; }
+.take-cell.marked::after { content: '⚑'; position: absolute; top: -2px; right: 3px; font-size: .8rem; color: #f79009; }
+.take-cell:disabled { cursor: default; opacity: .7; }
+.take-wm { position: fixed; inset: 0; z-index: 8; pointer-events: none; overflow: hidden; display: flex; flex-wrap: wrap;
+  align-content: space-around; justify-content: space-around; transform: rotate(-24deg) scale(1.4); opacity: .07; }
+.take-wm span { padding: 40px 30px; font-size: 1.1rem; white-space: nowrap; color: #000; }
+.take-done { margin-top: 8vh; }
+.take-done-icon { font-size: 3rem; color: var(--ok); }
+body.taking .env-tag { font-size: .75rem; padding: 2px; }
+@media (max-width: 560px) {
+  .take-bar-title { flex: 1 1 100%; }
+  .take-nav .btn { padding: 8px 10px; }
+}

@@ -3,7 +3,7 @@
  * - รายการรอบสอบที่มีชื่อเรา: กำลังเปิด / รอเปิด (นับถอยหลัง) / ปิดแล้วไม่เกิน 14 วัน
  * - ปุ่ม "เข้าสอบ" → ใส่รหัส 6 หลัก (ถ้ารอบใช้รหัส) → exam.checkEntry
  * - ก่อนเวลาเปิด Server ไม่ส่งเนื้อหาข้อสอบใดๆ มาเลย ตัวนับถอยหลังเป็นแค่การแสดงผล Server ตัดสินเวลาจริง
- * - หน้าทำข้อสอบจริงมาในขั้นถัดไป (Prompt 6) ตอนนี้แจ้งว่า "ผ่านการตรวจแล้ว"
+ * - ผ่านการตรวจแล้ว → ไปหน้าทำข้อสอบ #take/<assignmentId> (Prompt 6, takeExam.js)
  */
 (function () {
   'use strict';
@@ -122,11 +122,10 @@
     RLP.api.call('exam.checkEntry', p).then(function (r) {
       if (typeof close === 'function') close();
       // บัตรเข้าสอบอยู่ในหน่วยความจำของแท็บนี้เท่านั้น (หมดอายุใน 10 นาที ใช้ได้ครั้งเดียว)
-      RLP.state.entryTicket = { assignmentId: r.assignmentId, ticket: r.ticket, exp: Date.now() + r.expiresInSec * 1000 };
-      UI.modal('ผ่านการตรวจแล้ว ✓', [
-        h('p', { text: 'คุณมีสิทธิ์เข้าสอบ "' + x.title + '" แล้ว' }),
-        h('p', { class: 'muted', text: 'หน้าทำข้อสอบจะเปิดใช้ในขั้นถัดไปของการพัฒนาระบบ ตอนนี้ยังไม่ต้องทำอะไรต่อ' })],
-      [{ text: 'ตกลง', kind: 'btn-primary' }]);
+      RLP.state.entryTicket = { assignmentId: r.assignmentId, ticket: r.ticket, exp: Date.now() + r.expiresInSec * 1000,
+        rules: r.rules, resume: r.resume };
+      stop();
+      RLP.router.go('take/' + encodeURIComponent(r.assignmentId));
     }).catch(function (e) {
       var msg = e.message;
       if (e.code === 'ACCESS_CODE_LOCKED' && e.retryAfterSec) msg += ' (ลองใหม่ได้ในอีก ' + Math.ceil(e.retryAfterSec / 60) + ' นาที)';
