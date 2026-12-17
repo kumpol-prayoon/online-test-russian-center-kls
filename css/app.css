@@ -338,3 +338,19 @@ body.taking .env-tag { font-size: .75rem; padding: 2px; }
   .page-head .btn, .busy-pill { display: none !important; }
   .card { break-inside: avoid; border: 1px solid #ccc; box-shadow: none; }
 }
+
+/* ---------- คะแนน (Prompt 9) ---------- */
+.btn-row { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.release-box { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+.release-box p { margin: 0; }
+.review-group { border-top: 1px solid var(--line); padding: 10px 0; display: grid; gap: 6px; }
+.review-answer { font-size: 1.05rem; }
+.answer-text { font-weight: 600; word-break: break-word; }
+.points-input { width: 5.5em; min-height: 34px; }
+.score-item { border-top: 1px solid var(--line); padding: 10px 0; display: grid; gap: 4px; }
+.score-item.needs-review { background: #fffaeb; }
+.score-item-head { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.score-pts { margin-left: auto; font-weight: 700; }
+.big-score { font-size: 1.3rem; }
+.my-score { font-size: 1.05rem; margin: 4px 0; }
+.my-score strong { font-size: 1.25rem; color: var(--ok); }

@@ -4,6 +4,7 @@
  * - ปุ่ม "เข้าสอบ" → ใส่รหัส 6 หลัก (ถ้ารอบใช้รหัส) → exam.checkEntry
  * - ก่อนเวลาเปิด Server ไม่ส่งเนื้อหาข้อสอบใดๆ มาเลย ตัวนับถอยหลังเป็นแค่การแสดงผล Server ตัดสินเวลาจริง
  * - ผ่านการตรวจแล้ว → ไปหน้าทำข้อสอบ #take/<assignmentId> (Prompt 6, takeExam.js)
+ * - Prompt 9: แสดงคะแนนรวม/ร้อยละ หรือ "รอครูตรวจ" ตามที่ Server อนุญาต (x.result)
  */
 (function () {
   'use strict';
@@ -94,7 +95,22 @@
     return h('div', { class: 'exam-card phase-' + x.phase.toLowerCase() },
       h('div', { class: 'exam-card-head' }, h('strong', { text: x.title }), UI.badge(my[0], my[1])),
       h('div', { class: 'small muted', text: x.subjectCode + ' ' + x.subjectName }),
-      lines, h('div', { class: 'small', text: meta }), btn);
+      lines, h('div', { class: 'small', text: meta }), resultLine(x.result), btn);
+  }
+
+  /**
+   * ผลสอบ (Prompt 9): Server ส่งเฉพาะคะแนนรวม + ร้อยละ และเฉพาะเมื่อถึงเวลาที่ครูตั้งให้เห็น
+   * ไม่มีเฉลยหรือคะแนนรายข้อในข้อมูลนี้
+   */
+  var RESULT_WHEN = { AFTER_CLOSE: 'คะแนนจะแสดงหลังปิดรอบสอบ', ON_RELEASE: 'คะแนนจะแสดงเมื่อครูประกาศ' };
+  function resultLine(r) {
+    if (!r) return null;
+    if (r.state === 'READY') {
+      return h('div', { class: 'my-score' }, h('span', { text: 'คะแนน ' }),
+        h('strong', { text: r.points + '/' + r.maxPoints }), r.percent !== null ? h('span', { text: ' (' + r.percent + '%)' }) : null);
+    }
+    if (r.state === 'PENDING') return h('div', { class: 'small text-warn', text: 'รอครูตรวจ' });
+    return h('div', { class: 'small muted', text: RESULT_WHEN[r.when] || 'คะแนนจะแสดงเมื่อครูประกาศ' });
   }
 
   /* ---------------- เข้าสอบ ---------------- */
