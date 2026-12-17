@@ -216,11 +216,20 @@
       { label: 'รหัส', get: function (s) { return h('span', { class: 'mono', text: s.studentCode }); } },
       { label: 'ชื่อ', get: function (s) { return h('span', null, s.name, s.groupName ? h('div', { class: 'small muted', text: s.groupName }) : null); } },
       { label: 'สถานะ', get: function (s) {
-        return h('span', null, studentBadge(s.status), s.flags ? [' ', UI.badge('⚑ ใส่รหัสผิดจนถูกล็อก', 'error')] : null);
+        var marks = [];
+        if (s.leaves) marks.push(UI.badge('ออกจากหน้าสอบ ' + s.leaves + ' ครั้ง', 'warn'));
+        if (s.deviceChanged) marks.push(UI.badge('เปลี่ยนเครื่อง', 'warn'));
+        if (s.flags && !marks.length) marks.push(UI.badge('⚑ มีเหตุผิดปกติ', 'error'));
+        return h('span', { class: 'mon-status' }, studentBadge(s.status), marks.map(function (b) { return [' ', b]; }));
       } },
       { label: 'เวลา', get: function (s) {
         var t = s.submittedAt ? 'ส่ง ' + RLP.util.thaiDateTime(s.submittedAt) : s.startedAt ? 'เริ่ม ' + RLP.util.thaiDateTime(s.startedAt) : '';
         return h('span', { class: 'small' }, t, s.extraMin ? h('div', { class: 'muted', text: 'เวลาเพิ่ม +' + s.extraMin + ' นาที' }) : null);
+      } },
+      // Prompt 6 (D4): ระบบหยุดการสอบชั่วคราวเมื่อออกจากหน้าสอบเกินกำหนด → ครูพิจารณาแล้วกดปลดล็อก (คืนเวลาที่ถูกหยุด)
+      { label: '', get: function (s) {
+        if (s.status !== 'PAUSED' || !s.attemptId || !RLP.session.can('proctor', 'write')) return null;
+        return h('button', { class: 'btn btn-small btn-primary', type: 'button', text: 'ปลดล็อก', onclick: function () { unlock(s); } });
       } }
     ];
     var cbox = document.getElementById('codeBox');
@@ -230,9 +239,22 @@
       h('div', { class: 'card' }, h('div', { class: 'mon-head' }, h('h2', { text: 'ผู้สอบ' }),
         h('span', { class: 'small muted', text: 'อัปเดต ' + RLP.util.thaiDateTime(m.builtAt) + ' · รีเฟรชเองทุก ' + m.pollSec + ' วินาที' })),
         stats,
-        c.entered === 0 && m.phase === 'OPEN' ? h('p', { class: 'hint', text: 'หน้าทำข้อสอบของนักเรียนจะเปิดใช้ในขั้นถัดไปของการพัฒนา ตอนนี้นักเรียนผ่านประตูเข้าสอบได้ แต่ยังไม่มีการเริ่มทำข้อสอบจริง' }) : null,
+        h('p', { class: 'hint', text: 'ข้อมูลการออกจากหน้าสอบอาจช้ากว่าจริงไม่เกิน 1 นาที เป็นหลักฐานให้ครูพิจารณาเท่านั้น ระบบไม่ลงโทษเอง' }),
         UI.table(cols, m.students, 'ยังไม่มีนักเรียนในรอบนี้ (ตรวจกลุ่มเรียนว่ามีรายชื่อหรือไม่)'))
     ]);
+  }
+
+  /** ปลดล็อกการสอบที่ระบบหยุดไว้ (ต้องใส่เหตุผล → AuditLog) */
+  function unlock(s) {
+    UI.askReason('ปลดล็อกการสอบ: ' + (s.name || s.studentCode),
+      'นักเรียนออกจากหน้าสอบ ' + (s.leaves || 0) + ' ครั้ง ระบบจึงหยุดไว้ชั่วคราว เมื่อปลดล็อก นักเรียนทำต่อได้และได้เวลาที่ถูกหยุดคืน',
+      'ปลดล็อก').then(function (reason) {
+      if (!reason) return;
+      RLP.api.call('exam.unlock', { attemptId: s.attemptId, reason: reason }).then(function (r) {
+        UI.toast('ปลดล็อกแล้ว' + (r && r.refundMin ? ' (คืนเวลา ' + r.refundMin + ' นาที)' : ''));
+        poll(false);
+      }).catch(function (x) { UI.toast(x.message, 'error'); });
+    });
   }
 
   /** การ์ดรหัสเข้าสอบ: แสดงตัวใหญ่ให้ประกาศในห้อง + ปุ่มสร้างใหม่ */
