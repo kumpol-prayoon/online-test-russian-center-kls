@@ -18,10 +18,12 @@
 <body>
   <div id="banner" class="banner" hidden></div>
   <header id="topbar" class="topbar" hidden>
+    <button id="menuBtn" class="menu-btn" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="เปิด/ปิดเมนู" hidden><span></span></button>
     <a href="#home" class="brand"><span class="brand-mark" aria-hidden="true"></span><span>ระบบสอบออนไลน์</span></a>
-    <nav id="nav" class="nav"></nav>
     <div class="who"><span id="whoName"></span> <button id="logoutBtn" class="btn btn-small btn-ghost" type="button">ออกจากระบบ</button></div>
   </header>
+  <aside id="sidebar" class="sidebar" aria-label="เมนูหลัก" hidden><nav id="nav" class="nav"></nav></aside>
+  <div id="sideBackdrop" class="side-backdrop" hidden></div>
   <div id="envTag" class="env-tag" hidden></div>
   <main id="app" class="app" tabindex="-1">
     <p class="muted">กำลังโหลด…</p>
