@@ -26,6 +26,7 @@
     var env = document.getElementById('envTag');
     env.hidden = S.env() !== 'test';
     env.textContent = 'สภาพแวดล้อมทดสอบ (TEST) — ข้อมูลไม่ใช่ของจริง';
+    document.body.classList.toggle('is-login', current === 'login');   // พื้นหลังหน้าเข้าสู่ระบบ (หน้าตาเท่านั้น)
     var me = S.me();
     if (!S.isLoggedIn() || !me || current === 'login') { bar.hidden = true; return; }
     bar.hidden = false;

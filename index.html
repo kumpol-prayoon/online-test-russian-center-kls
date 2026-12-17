@@ -11,13 +11,14 @@
         content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
   <meta name="robots" content="noindex, nofollow">
-  <title>ระบบสอบออนไลน์ ภาษารัสเซีย</title>
+  <title>ระบบสอบออนไลน์ · ภาษารัสเซีย โรงเรียนกมลาไสย</title>
+  <meta name="theme-color" content="#101f47">
   <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
   <div id="banner" class="banner" hidden></div>
   <header id="topbar" class="topbar" hidden>
-    <a href="#home" class="brand">RLP</a>
+    <a href="#home" class="brand"><span class="brand-mark" aria-hidden="true"></span><span>ระบบสอบออนไลน์</span></a>
     <nav id="nav" class="nav"></nav>
     <div class="who"><span id="whoName"></span> <button id="logoutBtn" class="btn btn-small btn-ghost" type="button">ออกจากระบบ</button></div>
   </header>
@@ -26,6 +27,9 @@
     <p class="muted">กำลังโหลด…</p>
     <noscript>กรุณาเปิดใช้ JavaScript</noscript>
   </main>
+  <footer class="credit">
+    <span>ออกแบบและพัฒนาโดย นายกัมพล วรรณลักษณ์ ประยูรรัตนวงศ์</span><span class="credit-sep">||</span><span>ศูนย์พัฒนาการเรียนการสอนภาษารัสเซียโรงเรียนกมลาไสย</span>
+  </footer>
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
   <div id="modalRoot"></div>
 
