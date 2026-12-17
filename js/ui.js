@@ -146,10 +146,33 @@
     var id = input.id || ('f' + RLP.util.randomId(8));
     input.id = id;
     return UI.h('div', { class: 'field' },
-      UI.h('label', { for: id, text: label }), input,
+      UI.h('label', { for: id, text: label }), input.type === 'password' ? UI.passwordToggle(input) : input,
       hint ? UI.h('div', { class: 'hint', text: hint }) : null,
       UI.h('div', { class: 'field-error', 'data-for': input.name || '' }));
   };
+
+  /** ช่องรหัสผ่าน + ปุ่มรูปตา กดเพื่อแสดง/ซ่อนรหัสที่พิมพ์ (เฉพาะบนจอเครื่องนี้ ไม่ได้ส่งหรือเก็บที่ไหน) */
+  UI.passwordToggle = function (input) {
+    var btn = UI.h('button', { class: 'pw-eye', type: 'button', 'aria-controls': input.id,
+      'aria-label': 'แสดงรหัสผ่าน', 'aria-pressed': 'false', title: 'แสดงรหัสผ่าน' });
+    var set = function (show) {
+      input.type = show ? 'text' : 'password';
+      btn.setAttribute('aria-pressed', show ? 'true' : 'false');
+      btn.setAttribute('aria-label', show ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน');
+      btn.title = btn.getAttribute('aria-label');
+    };
+    btn.addEventListener('click', function () { set(input.type === 'password'); input.focus(); });
+    input.setAttribute('autocapitalize', 'none');
+    input.setAttribute('spellcheck', 'false');
+    input.setAttribute('autocorrect', 'off');
+    input._pwHide = function () { set(false); };
+    return UI.h('div', { class: 'pw-wrap' }, input, btn);
+  };
+  // ส่งฟอร์มเมื่อไร ซ่อนรหัสผ่านกลับทุกช่อง (กันค้างให้คนข้าง ๆ เห็น)
+  document.addEventListener('submit', function (e) {
+    var list = e.target.querySelectorAll ? e.target.querySelectorAll('.pw-wrap input') : [];
+    for (var i = 0; i < list.length; i++) if (list[i]._pwHide) list[i]._pwHide();
+  }, true);
 
   UI.select = function (name, options, value) {
     var s = UI.h('select', { name: name });

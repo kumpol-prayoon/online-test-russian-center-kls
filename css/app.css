@@ -109,6 +109,15 @@ input, select, textarea { width: 100%; min-height: 44px; padding: 8px 10px; bord
 textarea { min-height: 90px; resize: vertical; }
 input[type=checkbox] { width: 22px; min-height: 22px; height: 22px; }
 input:focus, select:focus, textarea:focus, .btn:focus-visible { outline: 3px solid rgba(31,60,136,.28); outline-offset: 1px; border-color: var(--primary); }
+/* ปุ่มรูปตา แสดง/ซ่อนรหัสผ่าน */
+.pw-wrap { position: relative; }
+.pw-wrap input { padding-right: 52px; }
+.pw-eye { position: absolute; top: 0; right: 0; width: 48px; height: 100%; min-height: 44px; border: 0; background: transparent; cursor: pointer;
+  border-radius: 0 10px 10px 0; color: var(--muted);
+  background: center / 22px 22px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23636878' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E"); }
+.pw-eye[aria-pressed=true] { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231f3c88' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3Cpath d='M3 3l18 18'/%3E%3C/svg%3E"); }
+.pw-eye:hover { background-color: rgba(31,60,136,.05); }
+.pw-eye:focus-visible { outline: 3px solid rgba(31,60,136,.28); outline-offset: -3px; }
 .hint { color: var(--muted); font-size: .85rem; margin-top: 3px; }
 .field-error { color: var(--error); font-size: .85rem; min-height: 0; }
 .filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
