@@ -98,7 +98,6 @@
         });
         return h('label', { class: 'check' }, cb, d[1]);
       }));
-      var perItemOk = sc.display === 'ONE' && sc.allowBack === false;
 
       UI.append(wrap, [
         ro ? null : h('div', { class: 'actions' }, h('button', { class: 'btn btn-ghost btn-small', type: 'button',
@@ -120,8 +119,9 @@
         group('การแสดงผลและความปลอดภัย', 'ระบบเก็บหลักฐานให้ครูตัดสิน ไม่ตัดสิทธิ์หรือส่งข้อสอบแทนนักเรียนอัตโนมัติ และป้องกันการทุจริตไม่ได้ 100%',
           pick(sc, 'display', 'การแสดงข้อสอบ', DISPLAY, ro, chRedraw),
           check(sc, 'allowBack', 'ย้อนกลับไปแก้ข้อก่อนหน้าได้', ro, chRedraw),
-          perItemOk || sc.perItemSec ? num(sc, 'perItemSec', 'จำกัดเวลาต่อข้อ (วินาที, 0 = ไม่จำกัด)', 0, 600, ro, ch,
-            perItemOk ? null : 'ใช้ได้เฉพาะ "ทีละข้อ" และ "ย้อนกลับไม่ได้"') : null,
+          // Prompt 11 Phase 2 (F2): ระบบยังไม่บังคับเวลาต่อข้อ → ซ่อนไว้ แสดงเฉพาะข้อสอบที่เคยตั้งค่าไว้ เพื่อให้ตั้งกลับเป็น 0 ได้
+          sc.perItemSec ? num(sc, 'perItemSec', 'จำกัดเวลาต่อข้อ (วินาที) — ยังไม่เปิดใช้', 0, 600, ro, ch,
+            'ระบบยังไม่บังคับเวลาต่อข้อ ค่านี้ไม่มีผลกับการสอบ แนะนำให้ตั้งเป็น 0') : null,
           check(sc, 'accessCode', 'ต้องใช้รหัสเข้าสอบ (ครูแจ้งในห้อง)', ro, ch),
           h('div', { class: 'field' }, h('label', { text: 'อุปกรณ์ที่อนุญาต' }), devs,
             h('div', { class: 'hint', text: 'ตรวจจากข้อมูลเบราว์เซอร์ ปลอมได้ ใช้เป็นข้อมูลประกอบเท่านั้น' })),
