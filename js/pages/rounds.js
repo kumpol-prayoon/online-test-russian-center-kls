@@ -290,7 +290,7 @@
   }
 
   function cancelRound() {
-    UI.askReason('ยกเลิกรอบสอบ', 'รอบที่ยกเลิกจะหายจากหน้านักเรียน ข้อมูลการสอบที่มีอยู่ยังเก็บไว้ครบ (ไม่ลบ) และนำกลับมาไม่ได้', 'ยกเลิกรอบ').then(function (reason) {
+    UI.askReason('ยกเลิกรอบสอบ', 'รอบที่ยกเลิกจะหายจากหน้านักเรียน นักเรียนที่กำลังทำอยู่จะถูกส่งอัตโนมัติจากคำตอบที่บันทึกไว้ทันที ข้อมูลการสอบที่มีอยู่ยังเก็บไว้ครบ (ไม่ลบ) และนำกลับมาไม่ได้', 'ยกเลิกรอบ').then(function (reason) {
       if (!reason) return;
       RLP.api.call('assign.cancel', { assignmentId: mon.id, reason: reason }).then(after('ยกเลิกรอบแล้ว')).catch(function (x) { UI.toast(x.message, 'error'); });
     });
