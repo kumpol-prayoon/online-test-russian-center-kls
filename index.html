@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <!--
+    Content-Security-Policy: โหลดสคริปต์/สไตล์จากเว็บนี้เท่านั้น ห้ามสคริปต์ในบรรทัด
+    เรียก API ได้เฉพาะ Google Apps Script
+  -->
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex, nofollow">
+  <title>ระบบสอบออนไลน์ · ภาษารัสเซีย โรงเรียนกมลาไสย</title>
+  <meta name="theme-color" content="#101f47">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <div id="banner" class="banner" hidden></div>
+  <header id="topbar" class="topbar" hidden>
+    <button id="menuBtn" class="menu-btn" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="เปิด/ปิดเมนู" hidden><span></span></button>
+    <a href="#home" class="brand"><span class="brand-mark" aria-hidden="true"></span><span>ระบบสอบออนไลน์</span></a>
+    <div class="who"><span id="whoName"></span> <button id="logoutBtn" class="btn btn-small btn-ghost" type="button">ออกจากระบบ</button></div>
+  </header>
+  <aside id="sidebar" class="sidebar" aria-label="เมนูหลัก" hidden><nav id="nav" class="nav"></nav></aside>
+  <div id="sideBackdrop" class="side-backdrop" hidden></div>
+  <div id="envTag" class="env-tag" hidden></div>
+  <main id="app" class="app" tabindex="-1">
+    <p class="muted">กำลังโหลด…</p>
+    <noscript>กรุณาเปิดใช้ JavaScript</noscript>
+  </main>
+  <footer class="credit">
+    <span>ออกแบบและพัฒนาโดย นายกัมพล วรรณลักษณ์ ประยูรรัตนวงศ์</span><span class="credit-sep">||</span><span>ศูนย์พัฒนาการเรียนการสอนภาษารัสเซียโรงเรียนกมลาไสย</span>
+  </footer>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <div id="modalRoot"></div>
+
+  <!-- ลำดับการโหลดสำคัญ: config → util → ui → session → api → router → pages → app -->
+  <script src="js/config.js" defer></script>
+  <script src="js/util.js" defer></script>
+  <script src="js/ui.js" defer></script>
+  <script src="js/csv.js" defer></script>
+  <script src="js/session.js" defer></script>
+  <script src="js/api.js" defer></script>
+  <script src="js/router.js" defer></script>
+  <script src="js/cyrKeyboard.js" defer></script>
+  <script src="js/qtypes.js" defer></script>
+  <script src="js/takeStore.js" defer></script>
+  <script src="js/takeGuard.js" defer></script>
+  <script src="js/pages/login.js" defer></script>
+  <script src="js/pages/home.js" defer></script>
+  <script src="js/pages/groups.js" defer></script>
+  <script src="js/pages/importStudents.js" defer></script>
+  <script src="js/pages/credentials.js" defer></script>
+  <script src="js/pages/objectives.js" defer></script>
+  <script src="js/pages/qbank.js" defer></script>
+  <script src="js/pages/questionEditor.js" defer></script>
+  <script src="js/pages/qbankImport.js" defer></script>
+  <script src="js/pages/exams.js" defer></script>
+  <script src="js/pages/examSettings.js" defer></script>
+  <script src="js/pages/examBuilder.js" defer></script>
+  <script src="js/pages/rounds.js" defer></script>
+  <script src="js/pages/proctor.js" defer></script>
+  <script src="js/pages/integrity.js" defer></script>
+  <script src="js/pages/scores.js" defer></script>
+  <script src="js/pages/reports.js" defer></script>
+  <script src="js/pages/assign.js" defer></script>
+  <script src="js/pages/myExams.js" defer></script>
+  <script src="js/pages/takeExam.js" defer></script>
+  <script src="js/pages/adminUsers.js" defer></script>
+  <script src="js/pages/adminAcademic.js" defer></script>
+  <script src="js/pages/adminSystem.js" defer></script>
+  <script src="js/app.js" defer></script>
+</body>
+</html>
