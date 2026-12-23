@@ -36,15 +36,15 @@ templates/*.csv       แม่แบบนำเข้า (ข้อมูล�
 ## เปิดใช้ GitHub Pages (ครั้งแรก)
 
 1. Repo → **Settings → Pages**
-2. Source: **Deploy from a branch** → Branch: **`dev`** / **`/ (root)`** → Save
-   (ช่วงทดสอบใช้ `dev` เมื่อมี Production แล้วเปลี่ยนเป็น `main`)
+2. Source: **Deploy from a branch** → Branch: **`main`** / **`/ (root)`** → Save
+   (ช่วงพัฒนา Phase 1–2 ใช้ `dev` และเปลี่ยนเป็น `main` เมื่อเปิดระบบจริง)
 3. รอ 1–2 นาที จะได้ URL `https://kumpol-prayoon.github.io/online-test-russian-center-kls/`
-4. เปิด URL นั้นต่อท้ายด้วย `?env=test` แล้วเข้าสู่ระบบด้วยบัญชี Admin
+4. เปิด URL นั้น (ระบบจริง) หรือต่อท้ายด้วย `?env=test` (ระบบทดสอบ) แล้วเข้าสู่ระบบด้วยบัญชี Admin
 
 ## สภาพแวดล้อม
 
-- `js/config.js` → `API_URLS.test` = URL `/exec` ของ Test Deployment, `API_URLS.prod` = ของ Production (ตอนนี้ว่าง)
-- เลือกด้วย `?env=test` หรือ `?env=prod` (จำไว้ในแท็บนั้น) ถ้า prod ยังว่าง ระบบใช้ test เสมอ
+- `js/config.js` → `API_URLS.test` = URL `/exec` ของ Test Deployment, `API_URLS.prod` = ของ Production (ระบบจริง)
+- เลือกด้วย `?env=test` หรือ `?env=prod` (จำไว้ในแท็บนั้น) ถ้าไม่ใส่จะเป็นระบบจริง (prod)
 - โหมด TEST มีแถบสีเหลืองด้านบนเตือนว่าไม่ใช่ข้อมูลจริง
 - `CLIENT_VERSION` ต้องตรงกับ `CONFIG.CLIENT_VERSION` ใน Backend ถ้าไม่ตรง หน้าเว็บจะขึ้นแถบให้รีเฟรช
 
