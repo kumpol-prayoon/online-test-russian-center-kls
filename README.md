@@ -11,6 +11,7 @@ HTML/CSS/JavaScript ล้วน ไม่มี Build step โฮสต์บ�
 ```
 index.html            หน้าเดียว (CSP: โหลดสคริปต์จากเว็บนี้เท่านั้น เรียก API ได้เฉพาะ Apps Script)
 css/app.css           Mobile-first (iPad/โทรศัพท์) + รูปแบบพิมพ์ใบแจกรหัส
+img/                  ไอคอนแท็บ (favicon) และรูปตอนส่งลิงก์ (share-preview) — อ้างถึงใน <head> ของ index.html
 js/config.js          เวอร์ชัน + URL ของ Web App (test/prod)  ← แก้ไฟล์นี้เมื่อ Deploy
 js/util.js            อ่าน CSV/ข้อความที่วาง, รหัสนักเรียน (เก็บเป็นข้อความเสมอ)
 js/ui.js              สร้างหน้าจอแบบปลอดภัย (textContent เท่านั้น), Modal, Toast, ตาราง
