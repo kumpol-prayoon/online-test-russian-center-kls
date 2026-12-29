@@ -369,15 +369,22 @@
         return;
       }
       var no = 0;
+      var titles = st.data.passageTitles || {};
       for (var s = 0; s < nSec; s++) {
+        var lastP = '';
         var rows = [];
         st.items.forEach(function (it, idx) { if ((it.section || 0) === s) rows.push({ it: it, idx: idx }); });
         if (nSec > 1 || sectionName(s)) list.appendChild(h('h3', { text: sectionName(s) + ' (' + rows.length + ' ช่อง)' }));
         rows.forEach(function (r) {
           var it = r.it;
+          var pid = (it.question || {}).passageId || '';
+          if (pid && pid !== lastP) list.appendChild(h('div', { class: 'ex-psg' }, '📖 บทความ: ', h('span', { lang: 'ru', text: titles[pid] || '' })));
+          lastP = pid;
           var from = no + 1;
           no += it.kind === 'POOL' ? (Number(it.pick) || 1) : 1;
-          list.appendChild(itemRow(it, r.idx, from === no ? String(no) : from + '–' + no, drawList));
+          var row = itemRow(it, r.idx, from === no ? String(no) : from + '–' + no, drawList);
+          if (pid) row.classList.add('in-psg');
+          list.appendChild(row);
         });
       }
     };
@@ -385,6 +392,7 @@
     var adv = st.advanced;
     var actions = ro ? null : h('div', { class: 'actions' },
       h('button', { class: 'btn btn-primary', type: 'button', text: '+ เลือกข้อจากคลัง', onclick: function () { openPicker(drawList); } }),
+      RLP.session.supports('1.8.0') ? h('button', { class: 'btn btn-primary', type: 'button', text: '+ เพิ่มบทความ', onclick: function () { openPassages(drawList); } }) : null,
       adv ? h('button', { class: 'btn', type: 'button', text: '+ กฎสุ่ม', onclick: function () { openPool(null, drawList); } }) : null,
       adv && !autoFull() ? h('button', { class: 'btn btn-ghost', type: 'button', text: 'แบ่งคะแนนเต็มเท่ากันทุกข้อ', onclick: function () { spreadScore(drawList); } }) : null,
       h('button', { class: 'btn btn-ghost btn-small', type: 'button', text: adv ? 'ซ่อนตัวเลือกขั้นสูง' : 'ตัวเลือกขั้นสูง (กฎสุ่ม · แบ่งตอน · ชุด A/B/C)',
@@ -475,6 +483,72 @@
     return q ? (Number(q.defaultScore) || 1) : (Number(sc.standardScore) || 1);
   }
 
+  /** ใส่ข้อจากคลังลงข้อสอบ — คำถามของบทความเดียวกันในตอนเดียวกันต่อท้ายกันเสมอ */
+  function addQuestion(q, section) {
+    var it = { kind: 'QUESTION', questionId: q.questionId, section: section, score: defaultScore(q),
+      question: { questionId: q.questionId, version: q.version, type: q.type, stemText: q.stemText, status: q.status, usage: q.usage,
+        skill: q.skill, difficulty: q.difficulty, exposureCount: q.exposureCount, objectiveIds: q.objectiveIds, passageId: q.passageId || '' } };
+    var at = -1;
+    if (q.passageId) st.items.forEach(function (x, i) {
+      if ((x.section || 0) === section && (x.question || {}).passageId === q.passageId) at = i;
+    });
+    if (at >= 0) st.items.splice(at + 1, 0, it); else st.items.push(it);
+  }
+
+  function rememberTitle(passageId, title) {
+    if (!passageId) return;
+    st.data.passageTitles = st.data.passageTitles || {};
+    st.data.passageTitles[passageId] = title || '';
+  }
+
+  /* ---------- เพิ่มบทความพร้อมคำถามทั้งชุด ---------- */
+
+  function openPassages(redraw) {
+    var box = h('div', null, UI.loading());
+    var used = {};
+    st.items.forEach(function (it) { if (it.kind === 'QUESTION') used[it.questionId] = true; });
+    var nSec = (st.settings.sections || []).length || 1;
+    var secSel = nSec > 1 ? UI.select('section', (st.settings.sections || []).map(function (s, i) { return { value: String(i), label: sectionName(i) }; }), '0') : null;
+    var sid = st.data.exam.subjectId;
+    var m = UI.modal('เพิ่มบทความ', [
+      h('p', { class: 'muted', text: 'ใส่บทความพร้อมคำถามที่ "พร้อมใช้" ให้ทั้งชุด นำบางข้อออกภายหลังได้' }),
+      secSel ? UI.field('ใส่ในตอน', secSel) : null, box], [{ text: 'ปิด', kind: 'btn-ghost' }]);
+    RLP.api.call('passages.list', { subjectId: sid }).then(function (d) {
+      UI.clear(box);
+      if (!d.items.length) {
+        box.appendChild(UI.alert('info', 'รายวิชานี้ยังไม่มีบทความ — เพิ่มได้ที่คลังข้อสอบ ปุ่ม "+ เพิ่มบทความ"'));
+        return;
+      }
+      d.items.forEach(function (p) {
+        var btn = h('button', { class: 'btn btn-small btn-primary', type: 'button', text: 'เพิ่ม', disabled: !p.readyCount,
+          'aria-label': 'เพิ่ม ' + p.title, onclick: function () { UI.busy(btn, add(p), 'กำลังเพิ่ม…'); } });
+        box.appendChild(h('div', { class: 'ex-psgpick' },
+          h('div', { class: 'qb-stem' }, h('strong', { lang: 'ru', text: p.title }),
+            h('div', { class: 'small muted', lang: 'ru', text: p.excerpt }),
+            h('div', { class: 'small', text: p.readyCount ? 'คำถามพร้อมใช้ ' + p.readyCount + ' ข้อ' : 'ยังไม่มีคำถามที่พร้อมใช้' })), btn));
+      });
+    }).catch(function (x) { UI.clear(box).appendChild(UI.errorBox(x)); });
+
+    function add(p) {
+      return RLP.api.call('passages.get', { passageId: p.passageId }).then(function (d) {
+        var formal = 0;
+        var list = d.questions.filter(function (q) {
+          if (q.status !== 'READY' || used[q.questionId]) return false;
+          if (st.settings.graded === false && q.usage === 'FORMAL') { formal++; return false; }
+          return true;
+        });
+        if (!list.length) {
+          UI.toast(formal ? 'คำถามเป็นข้อทางการ ใช้ในแบบไม่นับคะแนนไม่ได้' : 'คำถามของบทความนี้อยู่ในข้อสอบแล้ว', 'error');
+          return;
+        }
+        rememberTitle(p.passageId, d.passage.title);
+        list.forEach(function (q) { addQuestion(q, secSel ? Number(secSel.value) : 0); });
+        markDirty(); m.close(); redraw();
+        UI.toast('เพิ่มบทความพร้อมคำถาม ' + list.length + ' ข้อแล้ว อย่าลืมกดบันทึก');
+      }).catch(function (x) { UI.toast(x.message, 'error'); });
+    }
+  }
+
   /* ---------- เลือกข้อจากคลัง ---------- */
 
   function openPicker(redraw) {
@@ -522,7 +596,8 @@
           var cb = h('input', { type: 'checkbox', checked: !!selected[q.questionId], disabled: !!blocked, 'aria-label': 'เลือก ' + q.questionId });
           cb.addEventListener('change', function () { if (cb.checked) selected[q.questionId] = q; else delete selected[q.questionId]; count(); });
           listBox.appendChild(h('label', { class: 'ex-pick' + (blocked ? ' muted' : '') }, cb,
-            h('span', null, h('span', { lang: 'ru', text: q.stemText || '(ไม่มีโจทย์)' }),
+            h('span', null, q.passageId ? h('span', { class: 'small', lang: 'ru', text: '📖 ' + (q.passageTitle || '') + ' · ' }) : null,
+              h('span', { lang: 'ru', text: q.stemText || '(ไม่มีโจทย์)' }),
               h('span', { class: 'small muted', text: ' · ' + Q.typeLabel(q.type, true) + ' · ' + Q.label(Q.SKILLS, q.skill) +
                 (q.difficulty ? ' · ยาก ' + q.difficulty : '') + ' · ' + q.defaultScore + ' คะแนน' }),
               q.usage === 'FORMAL' ? [' ', UI.badge('ทางการ', 'info')] : null,
@@ -550,10 +625,8 @@
         var ids = Object.keys(selected);
         if (!ids.length) { UI.toast('ยังไม่ได้เลือกข้อ', 'error'); return; }
         ids.forEach(function (id) {
-          var q = selected[id];
-          st.items.push({ kind: 'QUESTION', questionId: id, section: section(), score: defaultScore(q),
-            question: { questionId: id, version: q.version, type: q.type, stemText: q.stemText, status: q.status, usage: q.usage,
-              skill: q.skill, difficulty: q.difficulty, exposureCount: q.exposureCount, objectiveIds: q.objectiveIds } });
+          rememberTitle(selected[id].passageId, selected[id].passageTitle);
+          addQuestion(selected[id], section());
         });
         markDirty(); close(); redraw();
         UI.toast('เพิ่ม ' + ids.length + ' ข้อแล้ว อย่าลืมกดบันทึก');
@@ -733,6 +806,7 @@
         if (s.instructions) blocks.push(h('p', { class: 'muted', lang: 'ru', text: s.instructions }));
       }
       lastSec = it.section;
+      if (it.passage) blocks.push(RLP.passage.box(it.passage, 'อ่านบทความแล้วตอบคำถาม ' + RLP.passage.range(it.no, it.passage.count)));
       var r = Q.render(it.view, { name: 'pv' + it.no });
       blocks.push(h('div', { class: 'ex-paper-q' },
         h('div', { class: 'ex-paper-no' }, h('strong', { text: 'ข้อ ' + it.no }), h('span', { class: 'small muted', text: it.view.score + ' คะแนน' })),

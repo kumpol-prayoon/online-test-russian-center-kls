@@ -1,6 +1,7 @@
 /**
  * questionEditor.js — เพิ่ม/แก้ไขข้อสอบ 1 ข้อ
  *   #question/new/<subjectId>   ข้อใหม่
+ *   #question/new/<subjectId>/<passageId>   ข้อใหม่ของบทความ (passageEditor.js)
  *   #question/<questionId>      แก้ไข (บันทึก = Version ใหม่ ประวัติเดิมไม่ถูกแก้ทับ)
  * Server ตรวจสิทธิ์ (exam.edit + รายวิชาที่สอน) และตรวจเนื้อหาทั้งหมดซ้ำ
  * การแก้ไขข้อเดิมต้องเห็นเฉลยเดิม จึงต้องมีสิทธิ์ answerKey.view ด้วย
@@ -21,7 +22,8 @@
           UI.mount(UI.pageHeader('เพิ่มข้อสอบ'), UI.alert('error', 'คุณไม่มีสิทธิ์เพิ่มข้อสอบในรายวิชานี้'));
           return;
         }
-        draw(lst, null, null);
+        if (!params[2]) return draw(lst, null, null, null);
+        return RLP.api.call('passages.get', { passageId: params[2] }).then(function (d) { draw(lst, null, null, d.passage, d.questions.length); });
       }).catch(fail);
       return;
     }
@@ -29,7 +31,7 @@
     var withKey = S.can('answerKey.view', 'read');
     RLP.api.call('qbank.get', { questionId: questionId, includeKey: withKey }).then(function (g) {
       return RLP.api.call('qbank.list', { subjectId: g.question.subjectId, pageSize: 1 }).then(function (lst) {
-        draw(lst, g, g.answerKey || null);
+        draw(lst, g, g.answerKey || null, g.passage || null);
       });
     }).catch(fail);
   }
@@ -40,16 +42,19 @@
    * @param lst ผลจาก qbank.list (subject, objectives, facets, canEdit)
    * @param g ผลจาก qbank.get (ข้อเดิม) หรือ null
    * @param ak answerKey (ข้อเดิม) หรือ null
+   * @param psg บทความที่ข้อนี้สังกัด หรือ null
+   * @param psgCount จำนวนคำถามเดิมของบทความ (เฉพาะข้อใหม่)
    */
-  function draw(lst, g, ak) {
+  function draw(lst, g, ak, psg, psgCount) {
     var q = g ? g.question : null;
     var subject = lst.subject;
     var canEdit = g ? g.canEdit && !!ak : lst.canEdit;
     var retired = q && q.status === 'RETIRED';
     var exposed = q && q.exposureCount > 0;
-    var title = q ? 'แก้ไขข้อสอบ' : 'เพิ่มข้อสอบ';
+    var title = q ? 'แก้ไขข้อสอบ' : psg ? 'เพิ่มคำถามข้อที่ ' + (psgCount + 1) + ' ของบทความ' : 'เพิ่มข้อสอบ';
+    var home = psg ? 'passage/' + encodeURIComponent(psg.passageId) : 'qbank/' + encodeURIComponent(subject.subjectId);
     var sub = subject.subjectCode + ' ' + subject.nameTH + (q ? ' · ' + q.questionId + ' · Version ' + q.currentVersion : '');
-    var back = h('p', null, h('a', { href: '#qbank/' + encodeURIComponent(subject.subjectId), text: '← กลับไปคลังข้อสอบ' }));
+    var back = h('p', null, h('a', { href: '#' + home, text: psg ? '← กลับไปบทความ' : '← กลับไปคลังข้อสอบ' }));
 
     var notes = [];
     if (q && !ak) notes.push(UI.alert('info', 'คุณดูได้อย่างเดียว (ไม่มีสิทธิ์ดูเฉลยของวิชานี้ จึงแก้ไขไม่ได้)'));
@@ -108,7 +113,7 @@
     var lesson = h('input', { name: 'lesson', maxlength: 100, list: lessonList, value: q ? q.lesson || '' : '', placeholder: 'เช่น บทที่ 2' });
     var dl1 = h('datalist', { id: unitList }, (lst.facets.units || []).map(function (u) { return h('option', { value: u }); }));
     var dl2 = h('datalist', { id: lessonList }, (lst.facets.lessons || []).map(function (u) { return h('option', { value: u }); }));
-    var skill = opt(Q.SKILLS, q && q.skill); skill.name = 'skill';
+    var skill = opt(Q.SKILLS, q ? q.skill : psg ? 'READING' : ''); skill.name = 'skill';
     var bloom = opt(Q.BLOOMS, q && q.bloom); bloom.name = 'bloom';
     var usage = UI.select('usage', Q.USAGES.map(function (x) { return { value: x[0], label: x[1] }; }), q ? q.usage : 'PRACTICE');
     var diff = UI.select('difficulty', [1, 2, 3, 4, 5].map(function (n) {
@@ -137,6 +142,8 @@
     var previewBtn = h('button', { class: 'btn', type: 'button', text: 'ดูตัวอย่างแบบนักเรียน', onclick: function () { showLocalPreview(); } });
     var saveDraft = h('button', { class: 'btn', type: 'button', text: 'บันทึกร่าง', onclick: function () { save('DRAFT', saveDraft); } });
     var saveReady = h('button', { class: 'btn btn-primary', type: 'button', text: 'บันทึก + พร้อมใช้', onclick: function () { save('READY', saveReady); } });
+    var saveNext = psg && !q ? h('button', { class: 'btn btn-primary', type: 'button', text: 'บันทึก + เพิ่มข้อถัดไป',
+      onclick: function () { save('READY', saveNext, true); } }) : null;
     var tryBtn = q && ak ? h('button', { class: 'btn btn-ghost', type: 'button', text: 'ทดลองทำ (ข้อที่บันทึกแล้ว)',
       onclick: function () { RLP.qbankPreview.open(q.questionId, null, true); } }) : null;
 
@@ -153,6 +160,7 @@
       };
       Object.keys(c).forEach(function (k) { p[k] = c[k]; });
       if (status) p.status = status;
+      if (psg && !q) p.passageId = psg.passageId;
       if (q) { p.questionId = q.questionId; p.baseVersion = q.currentVersion; p.changeNote = changeNote.value.trim(); }
       return p;
     }
@@ -169,7 +177,7 @@
       previewBox.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
-    function save(status, btn) {
+    function save(status, btn, next) {
       UI.clear(errTop);
       UI.showFieldErrors(form, null);
       var p = collect(status);
@@ -181,7 +189,13 @@
       UI.busy(btn, RLP.api.call('qbank.save', p, { idemKey: RLP.api.newIdemKey() }).then(function (res) {
         if (res.unchanged) { UI.toast('ไม่มีอะไรเปลี่ยน — ไม่ได้สร้าง Version ใหม่'); return; }
         RLP.cyr.hide();
-        RLP.router.go('qbank/' + encodeURIComponent(subject.subjectId),
+        if (next) {
+          UI.toast('บันทึกข้อที่ ' + (psgCount + 1) + ' แล้ว');
+          window.scrollTo(0, 0);
+          RLP.router.go('question/new/' + encodeURIComponent(subject.subjectId) + '/' + encodeURIComponent(psg.passageId));
+          return;
+        }
+        RLP.router.go(home,
           (res.created ? 'เพิ่มข้อสอบ ' : 'บันทึก ') + res.questionId + ' (Version ' + res.version + ') สถานะ ' +
           Q.label(Q.STATUSES, res.status) + ' แล้ว');
       }).catch(function (err) {
@@ -194,6 +208,7 @@
     var readOnly = !canEdit || retired;
     UI.append(form, [
       errTop,
+      psg ? h('details', { class: 'card psg-fold', open: true }, h('summary', { text: 'บทความของคำถามนี้' }), RLP.passage.box(psg)) : null,
       h('div', { class: 'card' },
         h('div', { class: 'qe-toolbar' }, UI.field('ประเภทข้อสอบ', typeSel), RLP.cyr.toggleButton()),
         UI.field('โจทย์', stem), UI.field('คำชี้แจง', note)),
@@ -213,7 +228,7 @@
         UI.field('คำอธิบายเฉลย', explanation),
         changeNote ? UI.field('บันทึกการแก้ไข (เก็บในประวัติ Version)', changeNote) : null),
       readOnly ? h('div', { class: 'actions' }, previewBtn, tryBtn) :
-        h('div', { class: 'actions qe-actions' }, previewBtn, tryBtn, saveDraft, saveReady),
+        h('div', { class: 'actions qe-actions' }, previewBtn, tryBtn, saveDraft, saveNext, saveReady),
       previewBox]);
 
     if (readOnly) {

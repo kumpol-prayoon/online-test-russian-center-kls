@@ -18,7 +18,7 @@
         d.activeAssignments > 0 ? UI.alert('warn', 'มีรอบสอบกำลัง Active ' + d.activeAssignments + ' รอบ — ห้ามอัปเดตระบบ (Deploy) ตอนนี้') : null,
         h('dl', { class: 'kv' },
           h('dt', { text: 'สภาพแวดล้อม' }), h('dd', { text: d.env }),
-          h('dt', { text: 'เวอร์ชัน Server / หน้าเว็บ' }), h('dd', { text: d.serverVersion + ' / ' + RLP.config.CLIENT_VERSION }),
+          h('dt', { text: 'เวอร์ชัน Server / หน้าเว็บ' }), h('dd', { text: d.serverVersion + ' / ' + RLP.session.clientVersion() }),
           h('dt', { text: 'ภาคเรียนปัจจุบัน' }), h('dd', { text: d.currentTerm ? d.currentTerm.termId : '-' }),
           h('dt', { text: 'ค่าลับพร้อม' }), h('dd', { text: d.secretsReady ? 'พร้อม' : 'ยังไม่พร้อม (รัน setupSecrets)' }),
           h('dt', { text: 'รหัส Admin เริ่มต้นค้าง' }), h('dd', { text: d.initialAdminPasswordLeft ? 'มี — ลบออกจาก Script Properties' : 'ไม่มี' }),

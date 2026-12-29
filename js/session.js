@@ -22,6 +22,14 @@
     return e;
   };
   S.apiUrl = function () { return RLP.config.API_URLS[S.env()]; };
+  /** เวอร์ชันที่ส่งให้ Server ของสภาพแวดล้อมนี้ */
+  S.clientVersion = function () { return RLP.config.CLIENT_VERSIONS[S.env()]; };
+  /** ระบบนี้ใช้เวอร์ชันนี้ขึ้นไปหรือยัง (ซ่อนปุ่มของความสามารถที่ Server ยังไม่มี) */
+  S.supports = function (ver) {
+    var a = S.clientVersion().split('.').map(Number), b = ver.split('.').map(Number);
+    for (var i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] > b[i];
+    return true;
+  };
 
   S.deviceId = function () {
     var store = ls();
