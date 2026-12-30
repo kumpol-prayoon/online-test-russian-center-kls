@@ -2,7 +2,11 @@
  * takeGuard.js — เก็บหลักฐานพฤติกรรมระหว่างสอบ (Prompt 6)
  * ---------------------------------------------------------------
  * สิ่งที่ทำ: บันทึก Event ส่งให้ Server เพื่อเป็น "หลักฐานให้ครูพิจารณา" เท่านั้น
- *   - LEAVE: สลับแอป/แท็บ/ล็อกหน้าจอ (visibilitychange) หรือหน้าต่างเสียโฟกัสนานเกิน 2 วินาที + ระยะเวลาที่ออกไป
+ *   - LEAVE: หน้าสอบถูกซ่อน (สลับแอป/แท็บ/ล็อกหน้าจอ — visibilitychange) นานตั้งแต่ LEAVE_MIN_SEC + ระยะเวลาที่ออกไป
+ *       หน้าต่างเสียโฟกัสแต่หน้ายังแสดงอยู่ (blur) นับเฉพาะบนคอมพิวเตอร์ และต้องนานตั้งแต่ BLUR_COMPUTER_SEC
+ *       เหตุผล (แก้ 2026-12-30): บนมือถือ/แท็บเล็ต การเปลี่ยนภาษาแป้นพิมพ์ ดึงแถบแจ้งเตือน ป๊อปอัปแปลภาษา ทำให้เสียโฟกัส
+ *       ทั้งที่ยังอยู่หน้าสอบ → นับผิด ส่วนการสลับแอปจริงบนมือถือทำให้หน้า "ถูกซ่อน" เสมอ จึงยังจับได้
+ *   - จอไม่ดับระหว่างสอบ (Screen Wake Lock — iOS 16.4+, Chrome/Android) กันจอล็อกเองตอนอ่านโจทย์นานแล้วถูกนับว่าออก
  *   - FULLSCREEN_EXIT: ออกจากโหมดเต็มจอ (เฉพาะเบราว์เซอร์ที่รองรับ — iPhone/iPad ไม่รองรับ)
  *   - PASTE: วางข้อความ (บันทึกความยาว ไม่บันทึกเนื้อหา) / ถ้าข้อสอบไม่อนุญาตให้วาง จะไม่ให้วาง
  *   - COPY_BLOCKED: พยายามคัดลอกโจทย์
@@ -19,6 +23,9 @@
   var opts = null;
   var awaySince = 0;
   var blurTimer = null;
+  var wakeLock = null;
+  var LEAVE_MIN_SEC = 2;        // หน้าถูกซ่อนสั้นกว่านี้ไม่นับ (เช่น แจ้งเตือนกระพริบ)
+  var BLUR_COMPUTER_SEC = 10;   // คอมพิวเตอร์: เสียโฟกัสต่อเนื่องนานเท่านี้ถึงนับ (สลับภาษา/ป๊อปอัปของระบบใช้ไม่กี่วินาที)
 
   function bind(t, type, fn, cap) { t.addEventListener(type, fn, !!cap); on.push([t, type, fn, !!cap]); }
 
@@ -29,7 +36,22 @@
     if (!awaySince) return;
     var sec = Math.round((Date.now() - awaySince) / 1000);
     awaySince = 0;
-    if (sec >= 1) emit('LEAVE', { sec: sec });
+    if (sec >= LEAVE_MIN_SEC) emit('LEAVE', { sec: sec });
+  }
+
+  /** ขอให้จอไม่ดับระหว่างสอบ (เครื่องที่ไม่รองรับ = ไม่ทำอะไร) — ระบบปล่อยเองเมื่อหน้าถูกซ่อน จึงขอใหม่ตอนกลับมา */
+  function keepAwake() {
+    try {
+      if (!navigator.wakeLock || !navigator.wakeLock.request || wakeLock || document.visibilityState !== 'visible') return;
+      navigator.wakeLock.request('screen').then(function (l) {
+        if (!opts) { l.release().catch(function () {}); return; }
+        wakeLock = l;
+        l.addEventListener('release', function () { if (wakeLock === l) wakeLock = null; });
+      }).catch(function () { /* เครื่องปฏิเสธ (เช่น โหมดประหยัดแบต) */ });
+    } catch (e) { /* ไม่รองรับ */ }
+  }
+  function releaseAwake() {
+    if (wakeLock) { var l = wakeLock; wakeLock = null; l.release().catch(function () {}); }
   }
 
   var SHORTCUTS = { p: 'Ctrl+P', s: 'Ctrl+S', u: 'Ctrl+U', c: 'Ctrl+C', a: 'Ctrl+A' };
@@ -46,18 +68,24 @@
     // ออกจากหน้าสอบ: หน้าซ่อน (สลับแอป/แท็บ/ล็อกจอ)
     bind(doc, 'visibilitychange', function () {
       if (!opts.isActive()) return;
-      if (doc.visibilityState === 'hidden') goneAway(); else cameBack();
+      if (doc.visibilityState === 'hidden') goneAway(); else { cameBack(); keepAwake(); }
     });
     bind(window, 'pagehide', function () { if (opts.isActive()) goneAway(); });
     bind(window, 'pageshow', function () { if (opts.isActive()) cameBack(); });
-    // หน้าต่างเสียโฟกัส (เช่น แบ่งจอบน iPad / คลิกโปรแกรมอื่นบนคอม) — นับเมื่อนานเกิน 2 วินาที กันนับผิดจากแป้นพิมพ์/ป๊อปอัป
+    // หน้าต่างเสียโฟกัสแต่หน้ายังแสดงอยู่ — นับเฉพาะคอมพิวเตอร์ (คลิกโปรแกรมอื่นที่วางข้างกัน) เมื่อนานตั้งแต่ BLUR_COMPUTER_SEC
+    // มือถือ/แท็บเล็ตไม่นับ: เปลี่ยนภาษาแป้นพิมพ์/แถบแจ้งเตือน/ป๊อปอัประบบ ทำให้เสียโฟกัสได้ทั้งที่ยังทำข้อสอบอยู่
+    var countBlur = G.deviceKind() === 'COMPUTER';
     bind(window, 'blur', function () {
-      if (!opts.isActive()) return;
+      if (!opts.isActive() || !countBlur) return;
       clearTimeout(blurTimer);
       var t = Date.now();
-      blurTimer = setTimeout(function () { if (!doc.hasFocus() && !awaySince) awaySince = t; }, 2000);
+      blurTimer = setTimeout(function () {
+        if (!doc.hasFocus() && !awaySince && doc.visibilityState !== 'hidden') awaySince = t;
+      }, BLUR_COMPUTER_SEC * 1000);
     });
     bind(window, 'focus', function () { clearTimeout(blurTimer); if (opts.isActive() && doc.visibilityState !== 'hidden') cameBack(); });
+
+    keepAwake();
 
     // เน็ต
     bind(window, 'offline', function () { emit('NET_OFFLINE'); });
@@ -125,6 +153,7 @@
     on = [];
     clearTimeout(blurTimer);
     awaySince = 0;
+    releaseAwake();
     if (opts && opts.wantFullscreen && document.fullscreenElement && document.exitFullscreen) {
       opts.wantFullscreen = false;
       document.exitFullscreen().catch(function () {});
