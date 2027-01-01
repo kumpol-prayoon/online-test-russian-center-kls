@@ -380,6 +380,28 @@ body.cyr-open .modal-wrap { bottom: 230px; }
 .take-wm span { padding: 40px 30px; font-size: 1.1rem; white-space: nowrap; color: #000; }
 .take-done { margin-top: 8vh; }
 .take-done-icon { font-size: 3rem; color: var(--ok); }
+/* บทความ 1 เรื่องหลายคำถาม */
+.psg-label { font-size: .85rem; font-weight: 600; color: var(--gold); }
+.psg-title { margin: 2px 0 8px; }
+.psg-text { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 1.1rem; line-height: 1.75; }
+.psg-fold > summary { cursor: pointer; font-weight: 600; }
+.psg-fold .psg { margin-top: 8px; max-height: 45vh; overflow-y: auto; }
+.modal .psg, .ex-paper .psg { background: #fbf8f1; border-left: 4px solid var(--gold); border-radius: 8px; padding: 10px 14px; margin: 8px 0 12px; }
+.ex-psg { margin-top: 10px; padding: 6px 10px; background: #fbf8f1; border-left: 4px solid var(--gold); border-radius: 6px 6px 0 0; font-weight: 600; }
+.ex-item.in-psg { border-left: 4px solid var(--gold-l); padding-left: 8px; }
+.ex-psgpick { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 4px; border-bottom: 1px solid var(--line); }
+.ex-psgpick .btn { flex: 0 0 auto; }
+.take-psg { margin-bottom: var(--gap); }
+.take-psg .psg, .take-psg-modal .psg { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.take-psg-text { border-left: 4px solid var(--gold); }
+.take-psg-bar { position: sticky; top: calc(var(--take-bar-h, 60px) + 6px); z-index: 7; display: flex; justify-content: flex-end; pointer-events: none; margin-bottom: 8px; }
+.take-psg-open { pointer-events: auto; background: #fff; border-color: var(--gold); box-shadow: var(--shadow); }
+@media (min-width: 960px) {
+  .take.take-wide { max-width: 1280px; }
+  .take-psg { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--gap); align-items: start; }
+  .take-psg-text { position: sticky; top: calc(var(--take-bar-h, 60px) + 10px); max-height: calc(100vh - var(--take-bar-h, 60px) - 96px); overflow-y: auto; margin-bottom: 0; }
+  .take-psg-bar { display: none; }
+}
 body.taking .env-tag { font-size: .75rem; padding: 2px; }
 @media (max-width: 560px) {
   .take-bar-title { flex: 1 1 100%; }

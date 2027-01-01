@@ -152,7 +152,11 @@
       h('div', { class: 'take-bar-title' }, h('strong', { text: v.title }),
         h('span', { class: 'small muted', text: v.studentName + (v.studentCode ? ' · ' + v.studentCode : '') })),
       h('div', { class: 'take-bar-right' }, T.el.progress, T.el.net, T.el.timer));
-    UI.mount(h('div', { class: 'take' }, bar, T.el.ann, T.el.notice, T.el.fs, T.el.nav, watermark(v.watermark)));
+    T.el.bar = bar;
+    T.el.root = h('div', { class: 'take' }, bar, T.el.ann, T.el.notice, T.el.fs, T.el.nav, watermark(v.watermark));
+    UI.mount(T.el.root);
+    measureBar();
+    if (window.ResizeObserver) new ResizeObserver(measureBar).observe(bar); // เวลา/สถานะทำให้แถบตัดบรรทัดได้
     drawPage(v.cur || 0, v.page || []);
     showNotices(v.notices);
     setNet(store.unsentCount(T.sentRev) ? 'unsaved' : 'saved');
@@ -183,6 +187,9 @@
     if (v.allowBack) T.cache[page] = items;
     var fs = UI.clear(T.el.fs);
     var lastSec = null, hasText = false;
+    var into = fs, left = 0; // กลุ่มคำถามของบทความที่กำลังวาง + จำนวนข้อที่เหลือในกลุ่ม
+    var wide = items.some(function (it) { return !!it.passage; });
+    T.el.root.classList.toggle('take-wide', wide);
     items.forEach(function (it) {
       var o = v.outline[it.index] || {};
       var sn = Number(o.section);
@@ -193,13 +200,44 @@
       }
       lastSec = sn;
       if (it.view && (it.view.type === 'FILL_BLANK' || it.view.type === 'SHORT_ANSWER')) hasText = true;
-      fs.appendChild(itemCard(it, o));
+      if (it.passage) {
+        into = passageGroup(it, fs);
+        left = it.passage.count;
+      } else if (left <= 0) {
+        into = fs;
+      }
+      into.appendChild(itemCard(it, o));
+      left--;
     });
     if (!items.length) fs.appendChild(UI.alert('info', 'ไม่มีข้อสอบในหน้านี้'));
     drawNav(hasText);
     updateProgress();
     window.scrollTo(0, 0);
   }
+
+  /**
+   * บทความ + คำถามของบทความนั้น — จอกว้าง: บทความซ้าย คำถามขวา เลื่อนแยกกัน
+   * จอแคบ: บทความอยู่บน และมีปุ่ม "อ่านบทความ" ติดด้านบนตลอดช่วงคำถามของบทความนี้
+   * @return กล่องสำหรับใส่คำถาม
+   */
+  function passageGroup(it, parent) {
+    var p = it.passage;
+    var label = 'อ่านบทความแล้วตอบคำถาม ' + RLP.passage.range(it.no, p.count);
+    var open = h('button', { class: 'btn take-psg-open', type: 'button', text: '📖 อ่านบทความ', onclick: function () {
+      UI.modal('บทความ', h('div', { class: 'take-psg-modal' }, RLP.passage.box(p, label)), [{ text: 'กลับไปตอบคำถาม', kind: 'btn-primary' }]);
+    } });
+    var qs = h('div', { class: 'take-psg-qs' }, h('div', { class: 'take-psg-bar' }, open));
+    parent.appendChild(h('div', { class: 'take-psg' }, h('div', { class: 'card take-psg-text', tabindex: '0', role: 'region', 'aria-label': 'บทความ' },
+      RLP.passage.box(p, label)), qs));
+    return qs;
+  }
+
+  /** ความสูงแถบบน (ตัดบรรทัดได้บนมือถือ) → ตำแหน่งที่บทความ/ปุ่มอ่านบทความติดอยู่ */
+  function measureBar() {
+    if (!T || !T.el || !T.el.bar) return;
+    T.el.root.style.setProperty('--take-bar-h', T.el.bar.offsetHeight + 'px');
+  }
+  window.addEventListener('resize', measureBar);
 
   function itemCard(it, o) {
     var idx = it.index;

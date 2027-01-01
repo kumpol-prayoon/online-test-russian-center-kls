@@ -94,8 +94,10 @@
     var actions = [];
     if (d.canEdit) {
       actions.push(h('a', { class: 'btn btn-primary', href: '#question/new/' + encodeURIComponent(sid), text: '+ เพิ่มข้อสอบ' }));
+      if (RLP.session.supports('1.8.0')) actions.push(h('a', { class: 'btn btn-primary', href: '#passage/new/' + encodeURIComponent(sid), text: '+ เพิ่มบทความ' }));
       actions.push(h('a', { class: 'btn', href: '#qbank-import/' + encodeURIComponent(sid), text: 'นำเข้าจากไฟล์' }));
     }
+    if (RLP.session.supports('1.8.0')) actions.push(h('a', { class: 'btn', href: '#passages/' + encodeURIComponent(sid), text: 'บทความทั้งหมด' }));
     actions.push(h('button', { class: 'btn', type: 'button', text: 'ส่งออก CSV', onclick: function () { openExport(d, f); } }));
 
     /* ---------- เลือกหลายข้อ ---------- */
@@ -142,6 +144,7 @@
     cols.push(
       { label: 'โจทย์', get: function (q) {
         return h('div', { class: 'qb-stem' }, h('div', { lang: 'ru', text: q.stemText || '(ไม่มีโจทย์)' }),
+          q.passageId ? h('div', { class: 'small' }, '📖 ', h('a', { href: '#passage/' + encodeURIComponent(q.passageId), lang: 'ru', text: q.passageTitle || 'บทความ' })) : null,
           h('div', { class: 'small muted mono', text: q.questionId + ' · v' + q.version }));
       } },
       { label: 'ประเภท', get: function (q) { return Q.typeLabel(q.type, true); } },
@@ -304,6 +307,7 @@
         UI.append(box, [
           h('div', { class: 'page-head' }, h('span', { class: 'muted', text: Q.typeLabel(d.view.type) + ' · v' + d.version }),
             h('span', { class: 'muted', text: d.view.score + ' คะแนน' })),
+          d.passage ? RLP.passage.box(d.passage, 'อ่านบทความแล้วตอบคำถาม') : null,
           h('div', { class: 'q-preview' }, rendered.el),
           h('div', { class: 'actions' }, RLP.cyr.toggleButton()),
           canTry ? h('p', { class: 'hint', text: 'ลองตอบแล้วกด "ตรวจคำตอบที่ลองทำ" — ไม่บันทึกเป็นผลสอบ' }) : null,

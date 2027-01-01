@@ -58,7 +58,7 @@
   function once(action, payload, opts) {
     var body = {
       action: action,
-      clientVersion: RLP.config.CLIENT_VERSION,
+      clientVersion: RLP.session.clientVersion(),
       deviceId: RLP.session.deviceId(),
       token: RLP.session.token(),
       requestId: 'r-' + RLP.util.randomId(20),

@@ -47,7 +47,7 @@ templates/*.csv       แม่แบบนำเข้า (ข้อมูล�
 - `js/config.js` → `API_URLS.test` = URL `/exec` ของ Test Deployment, `API_URLS.prod` = ของ Production (ระบบจริง)
 - เลือกด้วย `?env=test` หรือ `?env=prod` (จำไว้ในแท็บนั้น) ถ้าไม่ใส่จะเป็นระบบจริง (prod)
 - โหมด TEST มีแถบสีเหลืองด้านบนเตือนว่าไม่ใช่ข้อมูลจริง
-- `CLIENT_VERSION` ต้องตรงกับ `CONFIG.CLIENT_VERSION` ใน Backend ถ้าไม่ตรง หน้าเว็บจะขึ้นแถบให้รีเฟรช
+- `CLIENT_VERSIONS.test` และ `.prod` ต้องตรงกับ `CONFIG.CLIENT_VERSION` ของ Backend ในระบบนั้น ถ้าไม่ตรง หน้าเว็บจะขึ้นแถบให้รีเฟรช
 
 ## กฎการแก้ไข
 
