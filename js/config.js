@@ -10,7 +10,7 @@
  */
 window.RLP = window.RLP || {};
 RLP.config = Object.freeze({
-  CLIENT_VERSIONS: Object.freeze({ test: '1.8.0', prod: '1.7.0' }),
+  CLIENT_VERSIONS: Object.freeze({ test: '1.8.0', prod: '1.8.0' }),
   API_URLS: Object.freeze({
     test: 'https://script.google.com/macros/s/AKfycbydOG4hwn92KJGz-YAu19-e1JKLpNRUzJ6UDXEVDe4RostHxILvbCFrbFNfuTPgo1Ys/exec',
     prod: 'https://script.google.com/macros/s/AKfycbw_hfPYFoBeHD2nd965acfIjii4-kdXZogyD3sXqMKDKFgx2s343PYB2h0SDtdW-I5x/exec'
