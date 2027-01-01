@@ -3,7 +3,8 @@
  *   ใช้ในหน้า #round/<id> (rounds.js เรียก RLP.proctor.drawLive)
  *   - ตารางผู้สอบแบบสด: ธง แดง/ส้ม/เหลือง/เทา, ทำถึงข้อไหน, ตอบแล้วกี่ข้อ, ออกนอกหน้า, เห็นล่าสุด
  *   - กดชื่อนักเรียน → หน้าต่างรายคน: ไทม์ไลน์ + ปุ่ม ล็อก/ปลดล็อก/เพิ่มเวลา/รีเซ็ตเครื่อง/บังคับส่ง/ยกเลิกการสอบครั้งนี้
- *   - ปุ่มทั้งห้อง: ประกาศถึงผู้สอบ, เพิ่มเวลาทุกคน
+ *   - ปุ่มทั้งห้อง: ประกาศถึงผู้สอบ, เพิ่มเวลาทุกคน, ปลดล็อกทุกคนที่ถูกหยุด (2027-01-01: เรียก exam.unlock ทีละคน
+ *     ด้วยเหตุผลเดียวกัน — Server ตรวจสิทธิ์ คืนเวลา และบันทึก AuditLog ของแต่ละคนเหมือนกดปลดเอง)
  * ทุกปุ่มต้องใส่เหตุผล (Server บันทึก AuditLog) การซ่อนปุ่มเป็นแค่ความสะดวก Server ตรวจสิทธิ์และสถานะเองทุกคำขอ
  * ธงเป็น "ข้อบ่งชี้ให้ครูพิจารณา" ไม่ใช่หลักฐาน ระบบไม่ลงโทษหรือยกเลิกการสอบเอง
  */
@@ -92,7 +93,7 @@
     var running = false;
     var m = UI.modal(opts.title, [opts.message ? h('p', { text: opts.message }) : null,
       mins ? UI.field('เพิ่มกี่นาที (1–' + (opts.maxMin || 60) + ')', mins) : null, quick,
-      UI.field('เหตุผล', ta), err], [
+      UI.field('เหตุผล', ta), opts.extra || null, err], [
       { text: 'ยกเลิก', kind: 'btn-ghost' },
       { text: opts.okText, kind: opts.danger ? 'btn-danger' : 'btn-primary', onClick: function (close) {
         if (running) return;
@@ -158,6 +159,11 @@
     if (canWrite() && active) {
       roomBtns.push(h('button', { class: 'btn', type: 'button', text: '📢 ประกาศถึงผู้สอบ', onclick: function () { announce(m, refresh); } }));
       roomBtns.push(h('button', { class: 'btn', type: 'button', text: '⏱ เพิ่มเวลาทุกคน', onclick: function () { extendAll(m, refresh); } }));
+    }
+    var paused = m.students.filter(function (s) { return s.status === 'PAUSED' && s.attemptId; });
+    if (canWrite() && paused.length) {
+      roomBtns.push(h('button', { class: 'btn btn-primary', type: 'button', text: '🔓 ปลดล็อกทุกคนที่ถูกหยุด (' + paused.length + ')',
+        onclick: function () { unlockAll(paused, refresh); } }));
     }
     if (m.canTimeline) {
       roomBtns.push(h('a', { class: 'btn' + (m.phase === 'CLOSED' ? ' btn-primary' : ''), href: '#integrity/' + encodeURIComponent(m.assignmentId),
@@ -262,6 +268,37 @@
       message: 'เพิ่มเวลาทำข้อสอบให้นักเรียนที่กำลังสอบอยู่ทุกคน (ตอนนี้ ' + n + ' คน) ถ้าเวลาเกินเวลาปิดรอบ ระบบเลื่อนเวลาปิดให้เอง',
       run: function (v) { return RLP.api.call('proctor.extendAll', { assignmentId: m.assignmentId, minutes: v.minutes, reason: v.reason }); },
       done: function (r) { UI.toast('เพิ่มเวลาแล้ว ' + r.extended + ' คน' + (r.skipped ? ' (ข้าม ' + r.skipped + ' คน เพราะเพิ่มเวลาเต็มแล้ว)' : '')); refresh(); } });
+  }
+
+  /**
+   * ปลดล็อกทุกคนที่ถูกหยุด: ใส่เหตุผลครั้งเดียว แล้วเรียก exam.unlock ทีละคนตามลำดับ (ไม่ยิงพร้อมกัน ลดภาระ Server)
+   * คนที่ปลดไม่ได้ (เช่น หมดเวลา/ถูกปลดไปแล้ว) ข้ามไปคนถัดไป แล้วสรุปให้ครูดูท้ายสุด
+   */
+  function unlockAll(list, refresh) {
+    var prog = h('p', { class: 'small muted', text: '' });
+    actionModal({ title: 'ปลดล็อกทุกคนที่ถูกหยุด (' + list.length + ' คน)', okText: 'ปลดล็อกทั้งหมด', extra: prog,
+      message: 'นักเรียนที่ถูกหยุดชั่วคราวทุกคนในตารางจะทำต่อได้ และได้เวลาที่ถูกหยุดคืน ระบบบันทึกเหตุผลนี้ในประวัติของแต่ละคน',
+      run: function (v) {
+        var ok = 0, failed = [];
+        var step = function (i) {
+          if (i >= list.length) return Promise.resolve({ ok: ok, failed: failed });
+          var s = list[i];
+          prog.textContent = 'กำลังปลดล็อก ' + (i + 1) + '/' + list.length + ': ' + (s.name || s.studentCode);
+          return RLP.api.call('exam.unlock', { attemptId: s.attemptId, reason: v.reason }).then(function () { ok++; }, function (e) {
+            if (RLP.api.isAuthError(e)) throw e; // หมดเวลาเข้าสู่ระบบ: หยุดทั้งหมด
+            failed.push((s.name || s.studentCode) + ' (' + (e.message || e.code) + ')');
+          }).then(function () { return step(i + 1); });
+        };
+        return step(0);
+      },
+      done: function (r) {
+        if (r.failed.length) {
+          UI.toast('ปลดล็อกแล้ว ' + r.ok + ' คน · ไม่สำเร็จ ' + r.failed.length + ' คน: ' + r.failed.join(', '), 'error');
+        } else {
+          UI.toast('ปลดล็อกแล้ว ' + r.ok + ' คน');
+        }
+        refresh();
+      } });
   }
 
   /* ---------------- รายคน ---------------- */
